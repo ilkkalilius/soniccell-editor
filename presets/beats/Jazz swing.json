@@ -1,0 +1,32 @@
+{
+ "format": "soniccell-beat",
+ "version": 1,
+ "bank": "Preset drums",
+ "kit": "Brush Jz Kit",
+ "number": 10,
+ "tempo": 126,
+ "level": 84,
+ "reverb": 22,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 3,
+ "swing": 50,
+ "variations": {
+  "A": {
+   "ride":       "x..|x.o|x..|x.o",
+   "pedal":      "...|x..|...|x..",
+   "kick":       "o..|o..|o..|o.."
+  },
+  "B": {
+   "ride":       "X..|x.o|x..|x.o",
+   "pedal":      "...|x..|...|x..",
+   "kick":       "o..|o..|o..|o.x",
+   "snare":      "...|..o|..o|..."
+  }
+ },
+ "fill": {
+   "ride":       "x..|x..|...|...",
+   "snare":      "...|..x|x.x|x.x",
+   "pedal":      "...|x..|...|x..",
+   "kick":       "x..|...|...|..x"
+  }
+}

@@ -1,0 +1,31 @@
+{
+ "format": "soniccell-beat",
+ "version": 1,
+ "bank": "Preset drums",
+ "kit": "R&B Kit",
+ "number": 15,
+ "tempo": 98,
+ "level": 92,
+ "reverb": 10,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 50,
+ "variations": {
+  "A": {
+   "kick":       "X..x|..x.|..x.|....",
+   "snare":      "....|X..o|.o..|X..o",
+   "hat":        "xoxo|xoxo|xoxo|xoxo"
+  },
+  "B": {
+   "kick":       "X.x.|...x|..x.|.x..",
+   "snare":      "....|X..o|.o..|X...",
+   "hat":        "xoxo|xoxo|xoxo|xo..",
+   "open":       "....|....|....|..x."
+  }
+ },
+ "fill": {
+   "kick":       "X..x|....|x...|....",
+   "snare":      "....|X.oo|xxox|X.xx",
+   "hat":        "xoxo|xo..|....|...."
+  }
+}

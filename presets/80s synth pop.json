@@ -1,0 +1,14 @@
+{
+ "format": "soniccell-preset",
+ "version": 1,
+ "title": "80s synth pop",
+ "name": "80s SynthPop",
+ "beat": "80s pop",
+ "parts": [
+  {"sound": "80s Brass 1", "bank": "Preset D", "number": 8, "channel": 1, "level": 92, "reverb": 35, "low": "C3", "muted": false},
+  {"sound": "80s Str", "bank": "Preset F", "number": 90, "channel": 1, "level": 58, "chorus": 30, "reverb": 50, "low": "C3", "muted": false},
+  {"sound": "Juno-106 Bs", "bank": "Preset B", "number": 103, "channel": 1, "level": 102, "reverb": 3, "high": "B2", "muted": false},
+  {"sound": "80s EP", "bank": "Preset A", "number": 70, "channel": 1, "level": 86, "chorus": 35, "reverb": 35, "low": "C3", "muted": true},
+  {"sound": "Jupiter Lead", "bank": "Preset D", "number": 100, "channel": 1, "level": 84, "reverb": 45, "low": "C5", "muted": true}
+ ]
+}

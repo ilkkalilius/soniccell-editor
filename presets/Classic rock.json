@@ -1,0 +1,13 @@
+{
+ "format": "soniccell-preset",
+ "version": 1,
+ "title": "Classic rock",
+ "name": "Classic Rock",
+ "beat": "Classic rock",
+ "parts": [
+  {"sound": "Rokkin' pF", "bank": "Preset A", "number": 15, "channel": 1, "level": 108, "reverb": 25, "muted": false},
+  {"sound": "HardRockORG1", "bank": "Preset A", "number": 127, "channel": 1, "level": 80, "reverb": 25, "muted": true},
+  {"sound": "LP Dist", "bank": "Preset B", "number": 58, "channel": 1, "level": 80, "reverb": 30, "low": "C5", "muted": true},
+  {"sound": "Sonic Pck Bs", "bank": "Preset B", "number": 78, "channel": 1, "level": 100, "reverb": 5, "high": "B2", "muted": true}
+ ]
+}

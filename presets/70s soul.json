@@ -1,0 +1,14 @@
+{
+ "format": "soniccell-preset",
+ "version": 1,
+ "title": "70s soul and funk",
+ "name": "70s Soul",
+ "beat": "70s funk",
+ "parts": [
+  {"sound": "Stage Phazer", "bank": "Preset A", "number": 42, "channel": 1, "level": 108, "reverb": 25, "low": "C3", "muted": false},
+  {"sound": "Sonic Fng Bs", "bank": "Preset B", "number": 72, "channel": 1, "level": 102, "reverb": 5, "high": "B2", "muted": false},
+  {"sound": "VntgClav", "bank": "Preset A", "number": 74, "channel": 1, "level": 84, "reverb": 15, "low": "C3", "muted": true},
+  {"sound": "Smoky Organ", "bank": "Preset B", "number": 20, "channel": 1, "level": 72, "reverb": 30, "low": "C3", "muted": true},
+  {"sound": "SC BrsSect 1", "bank": "Preset C", "number": 124, "channel": 1, "level": 82, "reverb": 30, "low": "C5", "muted": true}
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "format": "soniccell-preset",
+ "version": 1,
+ "title": "Goodbye Yellow Brick Road (one keyboard)",
+ "name": "Yellow Brick",
+ "beat": "Yellow Brick ballad",
+ "parts": [
+  {"sound": "Rich Grand", "bank": "Preset A", "number": 1, "channel": 1, "level": 112, "reverb": 35, "muted": false},
+  {"sound": "Warm Strings", "bank": "Preset C", "number": 51, "channel": 1, "level": 52, "reverb": 60, "muted": true},
+  {"sound": "Choir Aahs 1", "bank": "Preset G", "number": 59, "channel": 1, "level": 42, "reverb": 60, "low": "C4", "muted": true},
+  {"sound": "F.Horns Sect", "bank": "Preset D", "number": 2, "channel": 1, "level": 46, "reverb": 55, "low": "C3", "high": "B4", "muted": true},
+  {"sound": "Clean Gtr", "bank": "Preset B", "number": 49, "channel": 1, "level": 78, "pan": 16, "chorus": 70, "reverb": 35, "low": "C5", "muted": true},
+  {"sound": "Cmp'd Fng Bs", "bank": "Preset B", "number": 71, "channel": 1, "level": 96, "reverb": 5, "high": "B2", "muted": true}
+ ]
+}

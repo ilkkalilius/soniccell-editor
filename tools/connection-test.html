@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SonicCell connection test</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f5f6;--fg:#1c2024;--mut:#5d666f;--line:#cfd5da;--card:#fff;--acc:#0b63a5;--ok:#19703b;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#15181b;--fg:#e6e9ec;--mut:#9aa4ad;--line:#343b42;--card:#1e2327;--acc:#6db8f2;--ok:#6fd195;--bad:#ff9a92}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:28px 0 8px}
+p{margin:0 0 12px}.mut{color:var(--mut)}
+button{font:inherit;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);cursor:pointer;margin:0 6px 8px 0}
+button.main{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#status{padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--card);margin:8px 0;white-space:pre-line}
+#status.ok{border-color:var(--ok);color:var(--ok)}#status.bad{border-color:var(--bad);color:var(--bad)}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:5px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mut);font-weight:500}
+pre{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px;max-height:320px;overflow:auto;font:12px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-word}
+</style>
+</head>
+<body><main>
+<h1>SonicCell connection test</h1>
+<p class="mut">Reads the current performance from the synth. It never changes or saves any settings.</p>
+<p>Open this page in Chrome on the Mac, switch the SonicCell on in Performance mode, and connect the USB cable.</p>
+<button id="usb" class="main">Connect over USB</button>
+<button id="midi">Use a MIDI interface instead</button>
+<div id="status" role="status">Not connected.</div>
+<button id="read" disabled>Read performance again</button>
+<button id="note" disabled>Play test note (channel 1)</button>
+<div id="out" hidden>
+<h2>Performance: <span id="name"></span></h2>
+<div class="wrap"><table><thead><tr><th>Part</th><th>Channel</th><th>On</th><th>Bank MSB</th><th>Bank LSB</th><th>Program</th><th>Level</th><th>Pan</th><th>Transpose</th><th>Keys</th><th>Chorus</th><th>Reverb</th></tr></thead><tbody id="parts"></tbody></table></div>
+</div>
+<h2>Report</h2>
+<button id="copy">Copy report</button>
+<pre id="log"></pre>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const hex=a=>Array.from(a,b=>b.toString(16).padStart(2,'0')).join(' ');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const log=s=>{$('log').textContent+=s+'\n'};
+const status=(s,c='')=>{$('status').textContent=s;$('status').className=c;log('['+(c||'info')+'] '+s)};
+let link=null,devId=null,waiter=null,sysex=null,busy=false;
+
+/* ---- incoming bytes -> complete SysEx messages ---- */
+function feed(bytes){
+  for(const b of bytes){
+    if(b>=0xf8)continue;                       // realtime (clock, active sensing)
+    if(b===0xf0){sysex=[b];continue}
+    if(!sysex)continue;
+    if(b===0xf7){sysex.push(b);const m=sysex;sysex=null;onSysex(m)}
+    else if(b&0x80)sysex=null;
+    else sysex.push(b);
+  }
+}
+function onSysex(m){log('<- '+hex(m));if(waiter)waiter(m)}
+
+/* ---- USB-MIDI 4-byte event packets, cable 0 ---- */
+function pack(msg){
+  const out=[];
+  if(msg[0]===0xf0){
+    for(let i=0;i<msg.length;i+=3){
+      const c=msg.slice(i,i+3),last=i+3>=msg.length;
+      out.push(last?4+c.length:4,c[0],c[1]??0,c[2]??0);
+    }
+  }else out.push(msg[0]>>4,msg[0],msg[1]??0,msg[2]??0);
+  return new Uint8Array(out);
+}
+const LEN=[0,0,2,3,3,1,2,3,3,3,3,3,2,2,3,1];
+function unpack(dv){
+  const out=[];
+  for(let i=0;i+3<dv.byteLength;i+=4){
+    const n=LEN[dv.getUint8(i)&15];
+    for(let k=1;k<=n;k++)out.push(dv.getUint8(i+k));
+  }
+  return out;
+}
+
+/* ---- transports ---- */
+async function openUsb(){
+  if(!navigator.usb)throw Error('This browser has no WebUSB. Open the page in Chrome or Edge on the Mac.');
+  const d=await navigator.usb.requestDevice({filters:[{vendorId:0x0582}]});
+  log(`USB device ${d.vendorId.toString(16).padStart(4,'0')}:${d.productId.toString(16).padStart(4,'0')} "${d.productName||''}"`);
+  await d.open();
+  if(!d.configuration)await d.selectConfiguration(d.configurations[0].configurationValue);
+  const cand=[];
+  for(const i of d.configuration.interfaces)for(const a of i.alternates){
+    log(`  interface ${i.interfaceNumber} alt ${a.alternateSetting} class ${a.interfaceClass}/${a.interfaceSubclass}/${a.interfaceProtocol} endpoints: `+(a.endpoints.map(e=>`${e.direction} ${e.endpointNumber} ${e.type} ${e.packetSize}`).join(', ')||'none'));
+    const ok=e=>e.type==='bulk'||e.type==='interrupt';
+    const i1=a.endpoints.find(e=>e.direction==='in'&&ok(e)),o1=a.endpoints.find(e=>e.direction==='out'&&ok(e));
+    if(i1&&o1)cand.push({n:i.interfaceNumber,a:a.alternateSetting,i1,o1});
+  }
+  if(!cand.length)throw Error('Connected, but Chrome shows no usable MIDI interface on this device.');
+  let c=null,err=null;
+  for(const x of cand){
+    try{await d.claimInterface(x.n);if(x.a)await d.selectAlternateInterface(x.n,x.a);c=x;break}
+    catch(e){err=e;log(`  claim interface ${x.n} failed: ${e.message}`)}
+  }
+  if(!c)throw Error('Found the MIDI interface but could not take control of it: '+err.message);
+  log(`  using interface ${c.n} alt ${c.a}`);
+  let live=true;
+  (async()=>{while(live){
+    try{const r=await d.transferIn(c.i1.endpointNumber,c.i1.packetSize);
+      if(r.status==='stall')await d.clearHalt('in',c.i1.endpointNumber);
+      else if(r.data)feed(unpack(r.data))}
+    catch(e){if(live){live=false;log('USB read stopped: '+e.message)}}
+  }})();
+  return{send:async m=>{
+      const p=pack(m);
+      for(let i=0;i<p.length;i+=c.o1.packetSize){
+        const r=await d.transferOut(c.o1.endpointNumber,p.slice(i,i+c.o1.packetSize));
+        if(r.status!=='ok')throw Error('USB write returned '+r.status);
+      }},
+    close:async()=>{live=false;try{await d.close()}catch{}}};
+}
+async function openMidi(){
+  if(!navigator.requestMIDIAccess)throw Error('This browser has no Web MIDI. Open the page in Chrome or Edge on the Mac.');
+  const acc=await navigator.requestMIDIAccess({sysex:true});
+  const ins=[...acc.inputs.values()],outs=[...acc.outputs.values()];
+  log('MIDI inputs: '+(ins.map(p=>p.name).join(', ')||'none'));
+  log('MIDI outputs: '+(outs.map(p=>p.name).join(', ')||'none'));
+  if(!ins.length||!outs.length)throw Error('No MIDI interface with both an input and an output was found.');
+  for(const p of ins)p.onmidimessage=e=>feed(e.data);
+  let targets=outs;
+  return{outs,pick:o=>{targets=[o]},send:async m=>{for(const o of targets)o.send(m)},
+    close:async()=>{for(const p of ins)p.onmidimessage=null}};
+}
+
+/* ---- Roland RQ1 / DT1, model 00 00 25 ---- */
+const sum=a=>(128-a.reduce((x,y)=>x+y,0)%128)%128;
+function request(addr,size,dev,timeout=700){
+  const body=[...addr,0,0,size>>7,size&127];
+  const msg=[0xf0,0x41,dev,0,0,0x25,0x11,...body,sum(body),0xf7];
+  return new Promise((res,rej)=>{
+    const t=setTimeout(()=>{waiter=null;res(null)},timeout);
+    waiter=m=>{
+      if(m[1]!==0x41||m[3]||m[4]||m[5]!==0x25||m[6]!==0x12)return;
+      if(addr.some((b,i)=>m[7+i]!==b))return;
+      const pl=m.slice(7,-2);
+      if(sum(pl)!==m[m.length-2]){log('bad checksum, ignored');return}
+      clearTimeout(t);waiter=null;res({dev:m[2],data:pl.slice(4)});
+    };
+    log('-> '+hex(msg));
+    link.send(msg).catch(e=>{clearTimeout(t);waiter=null;rej(e)});
+  });
+}
+const COMMON=[0x10,0,0,0],COMMON_SIZE=0x38,PART_SIZE=0x31;
+async function find(){
+  const ids=[0x10,0x7f];for(let i=0x11;i<0x20;i++)ids.push(i);
+  for(const o of link.outs||[null]){
+    if(o){link.pick(o);log('Trying output '+o.name)}
+    for(const id of ids){
+      const r=await request(COMMON,COMMON_SIZE,id,id===0x10?1200:350);
+      if(r){devId=r.dev;return r.data}
+    }
+  }
+  return null;
+}
+const NOTE=n=>['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][n%12]+(Math.floor(n/12)-1);
+const pan=v=>v===64?'0':v<64?'L'+(64-v):(v-64)+'R';
+async function readAll(){
+  status('Reading…');
+  const c=devId===null?await find():(await request(COMMON,COMMON_SIZE,devId,1200))?.data;
+  if(!c){status('Connected, but the synth did not answer.\nCheck that it is in Performance mode and that Receive Exclusive is ON in the System MIDI settings, then press Read again.','bad');return}
+  $('name').textContent=String.fromCharCode(...c.slice(0,12)).trim()||'(no name)';
+  $('parts').textContent='';$('out').hidden=false;
+  let got=0;
+  for(let p=0;p<16;p++){
+    const r=await request([0x10,0,0x20+p,0],PART_SIZE,devId,900),d=r?.data;
+    if(d)got++;
+    const row=d?[p+1,d[0]+1,d[1]?'yes':'no',d[4],d[5],d[6]+1,d[7],pan(d[8]),(d[9]-64),NOTE(d[23])+'–'+NOTE(d[24]),d[29],d[30]]:[p+1,'no reply'];
+    const tr=document.createElement('tr');
+    for(const v of row){const td=document.createElement('td');td.textContent=v;tr.append(td)}
+    $('parts').append(tr);
+    await sleep(20);
+  }
+  status(got===16?'It works: the synth answered and all 16 parts were read.':`The synth answered, but only ${got} of 16 parts were read.`,got===16?'ok':'bad');
+}
+async function run(f){
+  if(busy)return;busy=true;
+  for(const b of ['usb','midi','read','note'])$(b).disabled=true;
+  try{await f()}catch(e){status(e.name==='NotFoundError'?'No device was chosen. If the SonicCell was not in the list, the Mac does not see it on USB: try another cable or port.':(e.message||String(e)),'bad')}
+  busy=false;
+  $('usb').disabled=$('midi').disabled=false;$('read').disabled=$('note').disabled=!link;
+}
+const connect=open=>run(async()=>{
+  if(link){await link.close();link=null}
+  devId=null;sysex=null;status('Connecting…');
+  link=await open();await readAll();
+});
+$('usb').onclick=()=>connect(openUsb);
+$('midi').onclick=()=>connect(openMidi);
+$('read').onclick=()=>run(readAll);
+$('note').onclick=()=>run(async()=>{await link.send([0x90,60,96]);await sleep(700);await link.send([0x80,60,64])});
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('log').textContent);$('copy').textContent='Copied'}
+  catch{const r=document.createRange();r.selectNodeContents($('log'));getSelection().removeAllRanges();getSelection().addRange(r);$('copy').textContent='Press Cmd+C'}
+  setTimeout(()=>$('copy').textContent='Copy report',1500);
+};
+log(navigator.userAgent);
+log('WebUSB: '+!!navigator.usb+'  Web MIDI: '+!!navigator.requestMIDIAccess);
+</script>
+</body></html>

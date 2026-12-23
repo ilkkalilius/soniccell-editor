@@ -1,0 +1,32 @@
+{
+ "format": "soniccell-beat",
+ "version": 1,
+ "bank": "Preset drums",
+ "kit": "909 808 Kit",
+ "number": 12,
+ "tempo": 112,
+ "level": 92,
+ "reverb": 22,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 50,
+ "variations": {
+  "A": {
+   "kick":       "X...|....|X...|....",
+   "snare":      "....|X...|....|X...",
+   "hat":        "x.x.|x.x.|x.x.|x.x."
+  },
+  "B": {
+   "kick":       "X...|X...|X...|X...",
+   "snare":      "....|X...|....|X...",
+   "clap":       "....|x...|....|x...",
+   "hat":        "x...|x...|x...|x...",
+   "open":       "..x.|..x.|..x.|..x."
+  }
+ },
+ "fill": {
+   "kick":       "X...|X...|X...|X...",
+   "snare":      "....|X...|x.x.|xxxx",
+   "hat":        "x.x.|x.x.|....|...."
+  }
+}

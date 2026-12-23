@@ -1,0 +1,16 @@
+{
+ "format": "soniccell-preset",
+ "version": 1,
+ "title": "Piano ballad, space rock (Rocket Man style)",
+ "name": "RocketBallad",
+ "beat": "Slow ballad",
+ "parts": [
+  {"sound": "Rich Grand", "bank": "Preset A", "number": 1, "channel": 1, "level": 112, "reverb": 45, "muted": false},
+  {"sound": "Warm Strings", "bank": "Preset C", "number": 51, "channel": 1, "level": 48, "reverb": 60, "muted": false},
+  {"sound": "Choir Aahs 1", "bank": "Preset G", "number": 59, "channel": 1, "level": 42, "reverb": 65, "muted": true},
+  {"sound": "Uncle Martin", "bank": "Preset B", "number": 40, "channel": 1, "level": 66, "pan": -20, "reverb": 30, "muted": true},
+  {"sound": "Strat Gtr", "bank": "Preset B", "number": 54, "channel": 1, "level": 88, "pan": 16, "reverb": 60, "bend": 12, "low": "C5", "muted": true},
+  {"sound": "Theramax", "bank": "Preset D", "number": 108, "channel": 1, "level": 70, "reverb": 75, "low": "C5", "muted": true},
+  {"sound": "Cmp'd Fng Bs", "bank": "Preset B", "number": 71, "channel": 1, "level": 96, "reverb": 5, "high": "B2", "muted": true}
+ ]
+}

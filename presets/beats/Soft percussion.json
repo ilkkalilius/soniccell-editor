@@ -1,0 +1,32 @@
+{
+ "format": "soniccell-beat",
+ "version": 1,
+ "bank": "GM drums",
+ "kit": "GM2 STANDARD",
+ "number": 1,
+ "tempo": 84,
+ "level": 78,
+ "reverb": 45,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 50,
+ "variations": {
+  "A": {
+   "maracas":    "x.o.|x.o.|x.o.|x.o.",
+   "congahi":    "....|..x.|....|..x.",
+   "congalow":   "x...|....|..x.|...."
+  },
+  "B": {
+   "maracas":    "xooo|xooo|xooo|xooo",
+   "congamute":  "....|x...|....|x...",
+   "congahi":    "....|..xx|....|..x.",
+   "congalow":   "x...|....|..x.|....",
+   "claves":     "x...|..x.|....|x..."
+  }
+ },
+ "fill": {
+   "maracas":    "x.o.|x.o.|x.o.|x.o.",
+   "congahi":    "x.x.|x..x|..x.|....",
+   "congalow":   "....|....|....|x.xx"
+  }
+}

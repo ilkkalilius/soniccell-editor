@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SonicCell performance editor</title>
+<style>
+:root{color-scheme:light dark;--bg:#e9ecee;--fg:#182026;--mut:#59656f;--line:#c6cdd3;--card:#f8f9fa;--sel:#d5e6f1;--acc:#0a5f96;--onacc:#fff;--ok:#1a6b3d;--bad:#ad2a20;--hot:#b45309}
+@media(prefers-color-scheme:dark){:root{--bg:#14181b;--fg:#e3e8ec;--mut:#96a2ac;--line:#353e46;--card:#1d2327;--sel:#1f3a4c;--acc:#6bb7ea;--onacc:#0c1a24;--ok:#70cf95;--bad:#ff978d;--hot:#f0a94e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.4 -apple-system,system-ui,sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{padding:6px 11px;border:1px solid var(--line);border-radius:5px;background:var(--card);cursor:pointer;white-space:nowrap}
+button.main{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+select,input[type=text],input[type=number],input[type=search]{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:4px 6px}
+input[type=range]{accent-color:var(--acc);margin:0;height:18px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--card)}
+#pname{font-size:18px;font-weight:600;width:15ch;font-family:ui-monospace,Menlo,monospace}
+#status{flex:1;min-width:220px;color:var(--mut)}#status.ok{color:var(--ok)}#status.bad{color:var(--bad)}
+#app{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;padding:14px 16px}
+@media(max-width:1180px){#app{grid-template-columns:minmax(0,1fr)}}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--mut);font-weight:500;padding:3px 6px;white-space:nowrap}
+td{padding:3px 6px;border-top:1px solid var(--line);white-space:nowrap}
+tr.sel td{background:var(--sel)}tr.off .dim{opacity:.4}
+.num{width:30px;padding:3px 0;font-weight:600}tr.sel .num{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.tg{width:27px;padding:3px 0;color:var(--mut)}.tg[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.tg.m[aria-pressed=true]{background:var(--bad);border-color:var(--bad);color:var(--bg)}.tg.s[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:var(--bg)}
+.patch{width:150px;text-align:left;overflow:hidden;text-overflow:ellipsis;padding:3px 8px}
+.sl{display:flex;align-items:center;gap:5px}.sl input{width:70px}.sl output{width:26px;text-align:right}
+aside{border:1px solid var(--line);border-radius:7px;background:var(--card);display:flex;flex-direction:column;height:560px;min-width:0}
+[role=tablist]{display:flex;border-bottom:1px solid var(--line)}
+[role=tab]{flex:1;border:0;border-radius:0;background:none;color:var(--mut);padding:9px 4px}
+[role=tab][aria-selected=true]{color:var(--fg);font-weight:600;box-shadow:inset 0 -2px var(--acc)}
+.pane{padding:11px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:8px;min-height:0}.pane[hidden]{display:none}
+.row{display:flex;gap:6px;align-items:center}.row>select,.row>input[type=search]{flex:1;min-width:0;width:0}
+#list{flex:1;overflow:auto;border-top:1px solid var(--line);min-height:120px}
+#list button{display:flex;gap:8px;width:100%;border:0;border-radius:0;background:none;text-align:left;padding:4px 6px}
+#list button:hover{background:var(--sel)}#list button[aria-current=true]{background:var(--acc);color:var(--onacc)}
+#list b{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis}#list span{opacity:.7;font-size:12px}
+.set{display:grid;grid-template-columns:112px 1fr 46px;gap:7px 8px;align-items:center}.set select{grid-column:2/4}.set output{text-align:right;font-variant-numeric:tabular-nums}.set input{width:100%}
+.mut{color:var(--mut)}p{margin:0}h2{font-size:13px;margin:0}
+progress{width:100%;accent-color:var(--acc)}
+#keys{grid-column:1/-1;border:1px solid var(--line);border-radius:7px;background:var(--card);padding:10px 12px}
+#zones{position:relative;margin:8px 0 4px}.zone{position:relative;height:22px;margin-bottom:3px}
+.bar{position:absolute;top:0;bottom:0;background:var(--sel);border:1px solid var(--acc);border-radius:3px;overflow:hidden;padding:1px 12px;white-space:nowrap;cursor:pointer}
+.zone.cur .bar{background:var(--acc);color:var(--onacc)}
+.h{position:absolute;top:0;bottom:0;width:10px;background:var(--acc);cursor:ew-resize;touch-action:none}.zone.cur .h{background:var(--fg)}.h.l{left:0}.h.r{right:0}
+#piano{position:relative;height:62px;touch-action:none;user-select:none}
+#piano i{position:absolute;top:0;border:1px solid #7b858d;background:#fbfbfa;height:100%;border-radius:0 0 2px 2px;font:9px/1 sans-serif;color:#555;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px}
+#piano i.b{background:#22282d;height:60%;z-index:1}#piano i.on{background:#e09a3c}
+details{margin:0 16px 24px}pre{max-height:260px;overflow:auto;font:11px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all;background:var(--card);border:1px solid var(--line);border-radius:5px;padding:10px}
+#beatbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:9px 16px;border-bottom:1px solid var(--line)}
+#bplay{min-width:88px}#var button{min-width:32px;margin-right:4px}#var button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onacc)}#var button.next,#bfill.next{box-shadow:inset 0 0 0 2px var(--hot)}
+#lamps{display:inline-flex;gap:5px}#lamps i{width:11px;height:11px;border-radius:50%;border:1px solid var(--mut)}#lamps i.on{background:var(--hot);border-color:var(--hot)}
+#empty{padding:50px 16px;max-width:560px}#empty p{margin:8px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+<input id="pname" type="text" maxlength="12" aria-label="Performance name" disabled>
+<button id="usb" class="main">Connect over USB</button><button id="midi">MIDI interface…</button>
+<button id="read" class="live" disabled>Read from synth</button>
+<button id="undo" disabled>Undo</button>
+<button id="folder">Presets folder…</button><select id="starter" class="live" disabled aria-label="Load a preset"></select><input id="dir" type="file" webkitdirectory hidden>
+<button id="open" class="live" disabled>Open setup…</button><button id="save" class="live" disabled>Save setup</button>
+<button id="panic" class="live" disabled>Stop all notes</button>
+<input id="file" type="file" accept=".json" hidden>
+<div id="status" role="status">Not connected</div>
+</header>
+<section id="beatbar" aria-label="Beat player" hidden>
+<select id="beat" class="live" aria-label="Beat"></select>
+<button id="bplay" class="live main" aria-pressed="false">Play beat</button>
+<span id="var" role="group" aria-label="Variation"></span>
+<button id="bfill" class="live">Fill</button>
+<label>Tempo <input id="tempo" class="live" type="number" min="40" max="220" value="100" style="width:62px"></label><button id="tap" class="live">Tap</button>
+<label class="sl">Drums <input id="bvol" class="live" type="range" min="0" max="127" value="90"></label>
+<span id="lamps" aria-hidden="true"></span>
+<span class="mut" id="bhint">Computer keys: B play or stop, V variation, F fill</span>
+</section>
+<div id="empty"><h2>Connect the SonicCell to start</h2><p>Put it in Performance mode, plug in USB, then choose Connect over USB. Close the connection test page first, because only one page can use the synth at a time.</p><p class="mut">Changes sound immediately but stay in the synth's temporary memory. To keep a performance inside the SonicCell, save it with Write on the unit. To keep it on this Mac, use Save setup.</p></div>
+<div id="app" hidden>
+<div class="wrap"><table><thead><tr><th>Part</th><th title="On, Mute, Solo">On / M / S</th><th>Sound</th><th>Channel</th><th>Keys</th><th>Level</th><th>Pan</th><th>Chorus</th><th>Reverb</th><th>Output</th></tr></thead><tbody id="rows"></tbody></table></div>
+<aside>
+<div role="tablist"><button role="tab" data-t="sounds" aria-selected="true">Sounds</button><button role="tab" data-t="part" aria-selected="false">Part settings</button><button role="tab" data-t="combine" aria-selected="false">Layer / split</button></div>
+<div class="pane" id="t-sounds">
+<h2 id="forpart"></h2>
+<div class="row"><input id="q" type="search" placeholder="Search sounds" aria-label="Search sounds"></div>
+<div class="row"><select id="fb" aria-label="Bank"></select><select id="fc" aria-label="Category"></select></div>
+<label><input type="checkbox" id="aud" checked> Play a note when I pick a sound</label>
+<div id="scanbox"><p class="mut" id="scantext"></p><div class="row" style="margin-top:6px"><button id="scan">Read sound names from synth</button><label><input type="checkbox" id="srx" checked> SRX boards</label></div></div>
+<div id="prog" hidden><p id="progtext"></p><progress id="bar" max="1" value="0"></progress><button id="cancel">Stop reading</button></div>
+<div id="list"></div>
+</div>
+<div class="pane" id="t-part" hidden><h2 id="forpart2"></h2><div class="set" id="set"></div></div>
+<div class="pane" id="t-combine" hidden>
+<h2>Parts to combine</h2><p class="mut">For a split, the lowest part number gets the lowest keys.</p>
+<div id="picks" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px"></div>
+<label class="row">MIDI channel <select id="cch" style="flex:none;width:70px"></select></label>
+<div><button id="layer" class="main">Layer across all keys</button></div>
+<label>Split points (first key of each upper zone)<br><input id="points" type="text" value="C4" style="width:100%" placeholder="C3, C5"></label>
+<div><button id="split" class="main">Split the keyboard</button></div>
+<p id="cmsg" class="mut" role="status"></p>
+</div>
+</aside>
+<section id="keys"><div class="row"><h2 id="ktitle"></h2><span class="mut">Drag the bar ends to set key ranges. Click keys to play. Number keys 1–9 on the computer mute or unmute parts.</span></div><div id="zones"></div><div id="piano"></div></section>
+</div>
+<details><summary>Connection report</summary><button id="copy" style="margin:8px 0">Copy report</button><pre id="log"></pre></details>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),hex=a=>Array.from(a,b=>b.toString(16).padStart(2,'0')).join(' ');
+const lines=[];let logT=0;
+const log=s=>{lines.push(s);if(lines.length>400)lines.splice(0,100);if(!logT)logT=setTimeout(()=>{logT=0;$('log').textContent=lines.join('\n')},200)};
+const status=(s,c='')=>{$('status').textContent=s;$('status').className=c;log('['+(c||'info')+'] '+s)};
+
+/* ================= transport ================= */
+let link=null,sysex=null,waiter=null,quiet=false;
+function feed(bytes){for(const b of bytes){if(b>=0xf8)continue;if(b===0xf0){sysex=[b];continue}if(!sysex)continue;if(b===0xf7){sysex.push(b);const m=sysex;sysex=null;if(!quiet)log('<- '+hex(m));if(waiter)waiter(m)}else if(b&0x80)sysex=null;else sysex.push(b)}}
+function pack(m){const o=[];if(m[0]===0xf0)for(let i=0;i<m.length;i+=3){const c=m.slice(i,i+3),z=i+3>=m.length;o.push(z?4+c.length:4,c[0],c[1]??0,c[2]??0)}else o.push(m[0]>>4,m[0],m[1]??0,m[2]??0);return new Uint8Array(o)}
+const LEN=[0,0,2,3,3,1,2,3,3,3,3,3,2,2,3,1];
+function unpack(d){const o=[];for(let i=0;i+3<d.byteLength;i+=4)for(let k=1;k<=LEN[d.getUint8(i)&15];k++)o.push(d.getUint8(i+k));return o}
+async function openUsb(known){
+  if(!navigator.usb)throw Error('This browser cannot use USB devices. Open the page in Chrome on the Mac.');
+  const d=known||await navigator.usb.requestDevice({filters:[{vendorId:0x0582}]});
+  await d.open();if(!d.configuration)await d.selectConfiguration(d.configurations[0].configurationValue);
+  let c=null;const ok=e=>e.type==='bulk'||e.type==='interrupt';
+  for(const i of d.configuration.interfaces)for(const a of i.alternates){const I=a.endpoints.find(e=>e.direction==='in'&&ok(e)),O=a.endpoints.find(e=>e.direction==='out'&&ok(e));if(I&&O&&!c)c={n:i.interfaceNumber,a:a.alternateSetting,I,O}}
+  if(!c)throw Error('No MIDI connection found on this USB device.');
+  try{await d.claimInterface(c.n);if(c.a)await d.selectAlternateInterface(c.n,c.a)}catch(e){try{await d.close()}catch{}throw Error('Another page or app is using the SonicCell. Close the connection test page and try again.')}
+  log(`USB ${d.vendorId.toString(16)}:${d.productId.toString(16)} ${d.productName} interface ${c.n}`);
+  let live=true;
+  (async()=>{while(live){try{const r=await d.transferIn(c.I.endpointNumber,c.I.packetSize);if(r.status==='stall')await d.clearHalt('in',c.I.endpointNumber);else if(r.data)feed(unpack(r.data))}catch(e){if(live){live=false;lost(e.message)}}}})();
+  const raw=async p=>{for(let i=0;i<p.length;i+=c.O.packetSize){const r=await d.transferOut(c.O.endpointNumber,p.slice(i,i+c.O.packetSize));if(r.status!=='ok')throw Error('USB write: '+r.status)}};
+  return{send:m=>raw(pack(m)),batch:l=>raw(new Uint8Array(l.flatMap(m=>[...pack(m)]))),close:async()=>{live=false;try{await d.close()}catch{}}};
+}
+async function openMidi(){
+  if(!navigator.requestMIDIAccess)throw Error('This browser has no Web MIDI. Open the page in Chrome on the Mac.');
+  const a=await navigator.requestMIDIAccess({sysex:true}),ins=[...a.inputs.values()],outs=[...a.outputs.values()];
+  if(!ins.length||!outs.length)throw Error('No MIDI interface with an input and an output was found.');
+  for(const p of ins)p.onmidimessage=e=>feed(e.data);let t=outs;
+  return{outs,pick:o=>t=[o],send:async m=>{for(const o of t)o.send(m)},batch:async l=>{for(const m of l)for(const o of t)o.send(m)},close:async()=>{for(const p of ins)p.onmidimessage=null}};
+}
+function lost(why){stopBeat();link=null;log('Connection lost: '+why);status('Connection lost. Reconnect to continue. Save setup still works.','bad');stopScan=true;buttons()}
+let outChain=Promise.resolve();
+const send=m=>{const l=link;if(!l)return Promise.reject(Error('Not connected'));const p=outChain.then(()=>l.send(m));outChain=p.catch(()=>{});return p};
+
+const batch=l=>{const k=link;if(!k||!l.length)return Promise.resolve();const p=outChain.then(()=>k.batch(l));outChain=p.catch(()=>{});return p};
+
+/* ================= Roland protocol ================= */
+let dev=0x10;
+const sum=a=>(128-a.reduce((x,y)=>x+y,0)%128)%128;
+const plus=(a,n)=>{const r=[...a];r[3]+=n;for(let i=3;i>0;i--){r[i-1]+=r[i]>>7;r[i]&=127}return r};
+const write=(addr,data)=>{const b=[...addr,...data],m=[0xf0,0x41,dev,0,0,0x25,0x12,...b,sum(b),0xf7];if(!quiet)log('-> '+hex(m));return send(m)};
+let reqChain=Promise.resolve();
+function request(addr,size,timeout=900,id=dev){
+  const go=()=>new Promise((res,rej)=>{
+    const b=[...addr,0,0,size>>7,size&127],m=[0xf0,0x41,id,0,0,0x25,0x11,...b,sum(b),0xf7];
+    let data=[],t;const end=r=>{clearTimeout(t);waiter=null;res(r)};
+    t=setTimeout(()=>end(null),timeout);
+    waiter=x=>{if(x[1]!==0x41||x[5]!==0x25||x[6]!==0x12)return;const pl=x.slice(7,-2);
+      if(sum(pl)!==x[x.length-2]||plus(addr,data.length).some((v,i)=>pl[i]!==v))return;
+      data.push(...pl.slice(4));if(data.length>=size){dev=x[2];end(data)}};
+    if(!quiet)log('-> '+hex(m));send(m).catch(e=>{clearTimeout(t);waiter=null;rej(e)});
+  });
+  const p=reqChain.then(go);reqChain=p.catch(()=>{});return p;
+}
+
+/* ================= setup model ================= */
+const BLOCKS={common:[[0x10,0,0,0],0x38],mfx1:[[0x10,0,2,0],145],chorus:[[0x10,0,4,0],0x54],reverb:[[0x10,0,6,0],0x53],mfx2:[[0x10,0,8,0],145],mfx3:[[0x10,0,10,0],145],controller:[[0x10,0,0x60,0],0x58]};
+for(let i=0;i<16;i++){BLOCKS['midi'+i]=[[0x10,0,0x10+i,0],12];BLOCKS['part'+i]=[[0x10,0,0x20+i,0],0x31]}
+const P={ch:0,on:1,bank:4,level:7,pan:8,coarse:9,fine:10,poly:11,legato:12,bend:13,cut:0x11,res:0x12,att:0x13,rel:0x14,oct:0x15,vel:0x16,lo:0x17,hi:0x18,mute:0x1b,dry:0x1c,cho:0x1d,rev:0x1e,out:0x1f,mfx:0x20,dec:0x21};
+let S=null,cur=0,names=Array(16).fill(''),hist=[],lastTag='',lastTime=0;
+const part=p=>S['part'+p],clone=s=>Object.fromEntries(Object.entries(s).map(([k,v])=>[k,[...v]]));
+const pending=new Map();let flushT=0;
+function flush(){flushT=0;const l=[...pending];pending.clear();for(const[k,m]of l){const[b,o,n]=JSON.parse(k);void m;write(plus(BLOCKS[b][0],o),S[b].slice(o,o+n)).catch(e=>log(e.message))}}
+function snap(tag){const n=Date.now();if(tag!==lastTag||n-lastTime>1200||!tag){hist.push(clone(S));if(hist.length>100)hist.shift()}lastTag=tag;lastTime=n;$('undo').disabled=false}
+function put(b,off,bytes){S[b].splice(off,bytes.length,...bytes);pending.set(JSON.stringify([b,off,bytes.length]),1);if(!flushT)flushT=setTimeout(flush,25)}
+function change(p,off,v){if(part(p)[off]===v)return;snap(p+':'+off);put('part'+p,off,[v]);render(p)}
+async function sendBlocks(keys){for(const k of keys){await write(BLOCKS[k][0],S[k]);await sleep(25)}}
+async function undo(){if(!hist.length||!link)return;const old=hist.pop();lastTag='';if(flushT){clearTimeout(flushT);flush()}
+  const d=Object.keys(S).filter(k=>S[k].some((v,i)=>v!==old[k][i]));const re=[...Array(16).keys()].filter(p=>isNew(old['part'+p],part(p)));S=old;$('undo').disabled=!hist.length;for(const p of re)names[p]=lookup(p)||'';renderAll();await sendBlocks(d);for(const p of re)refreshName(p)}
+const isNew=(a,b)=>[4,5,6].some(i=>a[i]!==b[i]);
+
+/* ================= sound names ================= */
+const RHY=[86,92,120],isR=m=>RHY.includes(m);
+const CAT=['No category','Acoustic piano','Electric piano','Keyboards','Bell','Mallet','Organ','Accordion','Harmonica','Acoustic guitar','Electric guitar','Distorted guitar','Bass','Synth bass','Strings','Orchestra','Hit & stab','Wind','Flute','Acoustic brass','Synth brass','Sax','Hard lead','Soft lead','Techno synth','Pulsating','Synth FX','Other synth','Bright pad','Soft pad','Vox','Plucked','Ethnic','Fretted','Percussion','Sound FX','Beat & groove','Drums','Combination'];
+const DRUM='Drum kits';
+const base=(p,r)=>{const v=p*0x20;return[0x11+(v>>7),(v&127)+(r?0x10:0),0,0]};
+const sizes={p:null,r:null};
+async function readName(p,r,timeout=500){
+  const k=r?'r':'p',tryS=sizes[k]?[sizes[k]]:r?[12,18]:[13,0x50,0x4f];
+  for(const s of tryS){const d=await request(base(p,r),s,timeout);if(d){sizes[k]=s;return{name:String.fromCharCode(...d.slice(0,12)).trim()||'(no name)',cat:r?DRUM:CAT[d[12]]||'No category'}}}
+  return null}
+let catalog=[];try{catalog=JSON.parse(localStorage.getItem('soniccell-sounds')||'[]')}catch{}
+const bankName=(m,l)=>m===87?(l<64?'User '+(l+1):'Preset '+String.fromCharCode(65+l-64)):m===86?(l<64?'User drums':'Preset drums'):m===121?'GM':m===120?'GM drums':m===93?'SRX '+l:m===92?'SRX drums '+l:`Bank ${m}/${l}`;
+const code=(m,l,n)=>bankName(m,l)+' '+String(n+1).padStart(3,'0');
+const placeholders=()=>{const o=[];const add=(m,l,n)=>{for(let i=0;i<n;i++)o.push({m,l,n:i,name:code(m,l,i),cat:isR(m)?DRUM:'No category'})};for(let l=64;l<71;l++)add(87,l,128);add(87,0,128);add(87,1,128);add(86,64,32);add(86,0,32);add(121,0,128);return o};
+const sounds=()=>catalog.length?catalog:placeholders();
+const lookup=p=>{const[m,l,n]=part(p).slice(4,7);return catalog.find(x=>x.m===m&&x.l===l&&x.n===n)?.name};
+const tok=Array(16).fill(0);
+async function refreshName(p,wait=160){const t=++tok[p];await sleep(wait);if(t!==tok[p]||!link)return;const r=await readName(p,isR(part(p)[4])).catch(()=>null);if(r&&t===tok[p]){names[p]=r.name;render(p)}}
+function choose(s){const p=cur;snap('');put('part'+p,P.bank,[s.m,s.l,s.n]);names[p]=s.name;render(p);markList();refreshName(p);
+  if($('aud').checked)setTimeout(()=>{const ch=part(p)[P.ch],n=isR(s.m)?38:Math.min(Math.max(60,part(p)[P.lo]),part(p)[P.hi]);noteOn(ch,n);setTimeout(()=>noteOff(ch,n),600)},220)}
+
+let stopScan=false,busy=false;
+async function scan(){
+  stopBeat();
+  if(flushT){clearTimeout(flushT);flush()}
+  busy=true;stopScan=false;buttons();$('scanbox').hidden=true;$('prog').hidden=false;
+  const p=15,orig=part(p).slice(4,7),found=[];quiet=true;let done=0,ok=false;
+  const load=t=>write(plus(BLOCKS['part'+p][0],4),t),key=r=>r.name+'|'+r.cat;
+  const rd=async r=>{const x=await readName(p,r)||await readName(p,r);if(!x)throw Error('The synth stopped answering while names were being read.');return x};
+  const poll=async(t,prev)=>{await load(t);for(const w of[25,40,80,160]){await sleep(w);const x=await rd(isR(t[0]));if(key(x)!==prev)return x}return null};
+  const settle=async t=>{await load(t);await sleep(320);return key(await rd(isR(t[0])))};
+  try{
+    const a=await settle([87,64,0]),b=await settle([87,64,1]);
+    if(a===b)throw Error('The synth did not change sound when asked, so names cannot be read.');
+    const seq=n=>[...Array(n).keys()],banks=[];
+    for(let l=64;l<71;l++)banks.push([87,l,seq(128)]);
+    banks.push([87,0,seq(128)],[87,1,seq(128)],[121,0,seq(128)],[86,64,seq(32)],[86,0,seq(32)],[120,0,[0,8,16,24,25,32,40,48,56]]);
+    if($('srx').checked){for(let l=0;l<27;l++)banks.push([93,l,seq(128),1]);for(let l=0;l<27;l++)banks.push([92,l,seq(128),1])}
+    for(let bi=0;bi<banks.length&&!stopScan;bi++){
+      const[m,l,ns]=banks[bi],r=isR(m),ref=r?[86,64,0]:[87,64,0],alt=r?[86,64,1]:[87,64,1];
+      $('progtext').textContent=`${bankName(m,l)}: ${found.length} sounds found`;$('bar').value=bi/banks.length;
+      let miss=0,prev=await settle(m===ref[0]&&l===ref[1]?alt:ref);
+      for(const n of ns){if(stopScan)break;
+        let x=await poll([m,l,n],prev);
+        if(!x&&n!==ns[0]){const same=m===ref[0]&&l===ref[1]&&n===0;const k=await settle(same?alt:ref);x=await poll([m,l,n],k);if(!x)prev=k}
+        if(x){prev=key(x);miss=0;found.push({m,l,n,name:x.name,cat:x.cat});if(++done%8===0){$('progtext').textContent=`${bankName(m,l)}: ${found.length} sounds found`;$('bar').value=(bi+n/128)/banks.length}}
+        else if(n===ns[0]||++miss>2)break;
+      }}
+    ok=true;
+  }catch(e){status(e.message,'bad')}
+  quiet=false;
+  if(link)try{await load(orig);await sleep(200)}catch{}
+  if(found.length&&(ok&&!stopScan||found.length>catalog.length)){catalog=found;try{localStorage.setItem('soniccell-sounds',JSON.stringify(catalog))}catch{}}
+  if(ok&&link)status(`${found.length} sound names read${stopScan?' before stopping':''}. Part 16 is back to its own sound.`,'ok');
+  busy=false;$('prog').hidden=true;$('scanbox').hidden=false;buttons();filters();list();
+}
+
+/* ================= notes ================= */
+const noteOn=(c,n)=>send([0x90|c,n,100]).catch(()=>{}),noteOff=(c,n)=>send([0x80|c,n,64]).catch(()=>{});
+const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],note=n=>NN[n%12]+(Math.floor(n/12)-1);
+const parseNote=s=>{const m=/^\s*([a-g])\s*(#|b)?\s*(-?\d)\s*$/i.exec(s);if(!m)return null;const v=NN.indexOf(m[1].toUpperCase())+(m[2]==='#'?1:m[2]?-1:0)+(+m[3]+1)*12;return v>=0&&v<128?v:null};
+
+/* ================= rendering ================= */
+const pan=v=>v===64?'C':v<64?'L'+(64-v):'R'+(v-64),sg=v=>v>0?'+'+v:String(v);
+const rows=[];
+function slider(p,off,max,fmt,def,label){const i=el('input',{type:'range',min:0,max,title:'Double-click to reset'}),o=el('output');i.setAttribute('aria-label',`Part ${p+1} ${label}`);i.oninput=()=>change(p,off,+i.value);i.ondblclick=()=>change(p,off,def);return{e:el('div',{className:'sl dim'},i,o),set:v=>{i.value=v;o.textContent=fmt(v)}}}
+function build(){
+  for(let p=0;p<16;p++){
+    const num=el('button',{className:'num',textContent:p+1,onclick:()=>select(p)});num.setAttribute('aria-label','Select part '+(p+1));
+    const tg=(t,c,l,f)=>{const b=el('button',{className:'tg '+c,textContent:t,title:l,onclick:f});b.setAttribute('aria-label',`Part ${p+1} ${l}`);return b};
+    const on=tg('On','','receives MIDI',()=>change(p,P.on,part(p)[P.on]?0:1)),mu=tg('M','m','mute',()=>change(p,P.mute,part(p)[P.mute]?0:1)),so=tg('S','s','solo',()=>{snap('');put('common',12,[S.common[12]===p+1?0:p+1]);renderAll()});
+    const pa=el('button',{className:'patch',onclick:()=>{select(p);tab('sounds');$('q').focus()}});
+    const ch=el('select',{onchange:()=>{change(p,P.ch,+ch.value);keys()}},...[...Array(16).keys()].map(i=>new Option(i+1,i)));ch.setAttribute('aria-label',`Part ${p+1} MIDI channel`);
+    const kr=el('span',{className:'dim'}),lv=slider(p,P.level,127,String,100,'level'),pn=slider(p,P.pan,127,pan,64,'pan'),co=slider(p,P.cho,127,String,0,'chorus send'),re=slider(p,P.rev,127,String,0,'reverb send');
+    const ou=el('select',{onchange:()=>{const v=ou.value;if(v==='x')return;snap('');put('part'+p,P.out,v==='d'?[1]:[0,+v]);render(p)}});ou.setAttribute('aria-label',`Part ${p+1} output`);
+    const tr=el('tr',{},...[num,el('div',{},on,' ',mu,' ',so),pa,ch,kr,lv.e,pn.e,co.e,re.e,ou].map(x=>el('td',{},x)));
+    tr.addEventListener('pointerdown',()=>{if(cur!==p)select(p)});
+    $('rows').append(tr);rows.push({tr,on,mu,so,pa,ch,kr,lv,pn,co,re,ou});
+    $('picks').append(el('label',{},el('input',{type:'checkbox',value:p}),' '+(p+1)));$('cch').append(new Option(p+1,p));
+  }
+  const f=(o,l,min,max,fmt)=>{const i=el('input',{type:'range',min,max}),x=el('output');i.setAttribute('aria-label',l);i.oninput=()=>{let v=+i.value;if(o===P.lo)v=Math.min(v,part(cur)[P.hi]);if(o===P.hi)v=Math.max(v,part(cur)[P.lo]);change(cur,o,v);if(o===P.lo||o===P.hi)keys()};$('set').append(el('span',{textContent:l}),i,x);fields.push(()=>{const v=part(cur)[o];i.value=v;x.textContent=fmt(v)})};
+  const s=(o,l,opts)=>{const i=el('select',{onchange:()=>change(cur,o,+i.value)},...opts.map((t,v)=>new Option(t,v)));i.setAttribute('aria-label',l);$('set').append(el('span',{textContent:l}),i);fields.push(()=>i.value=part(cur)[o])};
+  const c=v=>sg(v-64);
+  f(P.lo,'Lowest key',0,127,note);f(P.hi,'Highest key',0,127,note);f(P.coarse,'Transpose',16,112,c);f(P.oct,'Octave',61,67,c);f(P.fine,'Fine tune',14,114,c);f(P.vel,'Velocity sens',1,127,c);
+  f(P.cut,'Cutoff',0,127,c);f(P.res,'Resonance',0,127,c);f(P.att,'Attack',0,127,c);f(P.dec,'Decay',0,127,c);f(P.rel,'Release',0,127,c);f(P.dry,'Dry level',0,127,String);
+  s(P.poly,'Mono / poly',['Mono','Poly','As in sound']);s(P.legato,'Legato',['Off','On','As in sound']);s(P.bend,'Bend range',[...Array(25).keys(),'As in sound']);
+  drawPiano();
+}
+const fields=[];
+function render(p){
+  const d=part(p),r=rows[p],pr=(b,v)=>b.setAttribute('aria-pressed',!!v);
+  r.tr.className=(p===cur?'sel ':'')+(d[P.on]&&!d[P.mute]?'':'off');pr(r.on,d[P.on]);pr(r.mu,d[P.mute]);pr(r.so,S.common[12]===p+1);
+  r.pa.textContent=names[p]||code(d[4],d[5],d[6]);r.pa.title=code(d[4],d[5],d[6]);r.ch.value=d[P.ch];
+  r.kr.textContent=d[P.lo]===0&&d[P.hi]===127?'All':note(d[P.lo])+' – '+note(d[P.hi]);
+  r.lv.set(d[P.level]);r.pn.set(d[P.pan]);r.co.set(d[P.cho]);r.re.set(d[P.rev]);
+  const v=d[P.out]===0?String(d[P.mfx]):d[P.out]===1?'d':'x';r.ou.replaceChildren(new Option('MFX 1',0),new Option('MFX 2',1),new Option('MFX 3',2),new Option('Direct','d'),...(v==='x'?[new Option('Other ('+d[P.out]+')','x')]:[]));r.ou.value=v;
+  if(p===cur)for(const f of fields)f();
+  if(d[P.ch]===part(cur)[P.ch])zones();
+}
+function renderAll(){$('pname').value=String.fromCharCode(...S.common.slice(0,12)).trimEnd();for(let p=0;p<16;p++)render(p);keys();markList()}
+function select(p){const o=cur;cur=p;render(o);render(p);keys();markList();$('forpart').textContent=$('forpart2').textContent='Part '+(p+1)}
+function tab(t){for(const b of document.querySelectorAll('[role=tab]'))b.setAttribute('aria-selected',b.dataset.t===t);for(const n of['sounds','part','combine'])$('t-'+n).hidden=n!==t;if(t==='sounds')markList()}
+function filters(){const s=sounds(),b=[...new Set(s.map(x=>bankName(x.m,x.l)))],c=[...new Set(s.map(x=>x.cat))].sort();
+  $('fb').replaceChildren(new Option('All banks',''),...b.map(x=>new Option(x,x)));$('fc').replaceChildren(new Option('All categories',''),...c.map(x=>new Option(x,x)));
+  $('scantext').textContent=catalog.length?`${catalog.length} names stored in this browser.`:'Only numbers are shown until the names are read. This takes a few minutes and borrows part 16 while it runs.';$('scan').textContent=catalog.length?'Read names again':'Read sound names from synth'}
+let shown=[];
+function list(){const q=$('q').value.trim().toLowerCase(),b=$('fb').value,c=$('fc').value;shown=sounds().filter(x=>(!b||bankName(x.m,x.l)===b)&&(!c||x.cat===c)&&(!q||x.name.toLowerCase().includes(q)));
+  $('list').replaceChildren(...shown.map(x=>el('button',{onclick:()=>choose(x)},el('b',{textContent:x.name}),el('span',{textContent:catalog.length?code(x.m,x.l,x.n):''}))));if(!shown.length)$('list').textContent='No sounds match.';markList()}
+function markList(){if(!S)return;const[m,l,n]=part(cur).slice(4,7);const k=$('list').children;shown.forEach((x,i)=>{const y=x.m===m&&x.l===l&&x.n===n;if(!!k[i].hasAttribute('aria-current')!==y)y?k[i].setAttribute('aria-current','true'):k[i].removeAttribute('aria-current')})}
+
+/* keyboard: white keys are equal width */
+const W=n=>Math.floor(n/12)*7+[0,0,1,1,2,3,3,4,4,5,5,6][n%12],BK=n=>[1,3,6,8,10].includes(n%12),TOT=W(127)+1;
+const X0=n=>BK(n)?W(n)+.68:W(n),X1=n=>BK(n)?W(n)+1.32:W(n)+1;
+const at=x=>{let b=0,d=1e9;for(let n=0;n<128;n++){const e=Math.abs((X0(n)+X1(n))/2-x);if(e<d){d=e;b=n}}return b};
+function drawPiano(){const el2=$('piano');let held=null;
+  for(let n=0;n<128;n++){const i=el('i',{className:BK(n)?'b':'',title:note(n),textContent:n%12?'':note(n).slice(1)});i.dataset.n=n;i.style.left=X0(n)/TOT*100+'%';i.style.width=(X1(n)-X0(n))/TOT*100+'%';el2.append(i)}
+  const off=()=>{if(held){noteOff(...held.k);held.i.classList.remove('on');held=null}};
+  const hit=e=>{const i=document.elementFromPoint(e.clientX,e.clientY);if(!i||i.parentNode!==el2){off();return}if(held?.i===i)return;off();if(!link||busy)return;held={i,k:[part(cur)[P.ch],+i.dataset.n]};i.classList.add('on');noteOn(...held.k)};
+  el2.onpointerdown=e=>{e.preventDefault();hit(e)};el2.onpointermove=e=>{if(e.buttons)hit(e)};addEventListener('pointerup',off);addEventListener('pointercancel',off);addEventListener('blur',off)}
+let zsig='';
+function keys(){zsig='';zones()}
+function zones(){const c=part(cur)[P.ch],ps=[...Array(16).keys()].filter(p=>part(p)[P.ch]===c&&(part(p)[P.on]||p===cur));
+  $('ktitle').textContent='Channel '+(c+1);const sig=c+'|'+ps+'|'+cur;
+  if(sig!==zsig){zsig=sig;$('zones').replaceChildren(...ps.map(p=>{const l=el('div',{className:'h l'}),r=el('div',{className:'h r'}),t=el('span'),b=el('div',{className:'bar',onclick:()=>{if(cur!==p)select(p)}},l,t,r),z=el('div',{className:'zone'+(p===cur?' cur':'')},b);z.dataset.p=p;
+    for(const[h,o]of[[l,P.lo],[r,P.hi]]){h.onpointerdown=e=>{e.stopPropagation();e.preventDefault();h.setPointerCapture(e.pointerId)};h.onpointermove=e=>{if(!h.hasPointerCapture(e.pointerId))return;const q=$('zones').getBoundingClientRect();let n=at((e.clientX-q.left)/q.width*TOT);n=o===P.lo?Math.min(n,part(p)[P.hi]):Math.max(n,part(p)[P.lo]);change(p,o,n)}}
+    return z}))}
+  for(const z of $('zones').children){const p=+z.dataset.p,d=part(p),b=z.firstChild;b.style.left=X0(d[P.lo])/TOT*100+'%';b.style.width=(X1(d[P.hi])-X0(d[P.lo]))/TOT*100+'%';b.children[1].textContent=`${p+1}  ${names[p]||''}  ${note(d[P.lo])} – ${note(d[P.hi])}`}}
+
+/* ================= actions ================= */
+function buttons(){for(const b of document.querySelectorAll('.live'))b.disabled=busy||!link&&!(b.id==='save'&&S);$('undo').disabled=busy||!link||!hist.length;$('usb').disabled=$('midi').disabled=busy;$('usb').classList.toggle('main',!link);$('usb').textContent=link?'Reconnect':'Connect over USB';$('pname').disabled=busy||!link;$('scan').disabled=!link;
+  const lock=busy||!link;document.querySelector('.wrap').inert=lock;$('keys').inert=lock;$('list').inert=lock;$('t-part').inert=lock;$('t-combine').inert=lock}
+async function run(f){if(busy)return;stopBeat();busy=true;buttons();try{await f()}catch(e){status(e.name==='NotFoundError'?'No device was chosen.':e.message||String(e),'bad')}busy=false;buttons()}
+async function readAll(){
+  status('Reading from synth…');let c=null;const ids=[...new Set([dev,0x10,0x7f,...Array.from({length:15},(_,i)=>0x11+i)])];
+  out:for(const o of link.outs||[null]){if(o)link.pick(o);for(const id of ids){c=await request(...BLOCKS.common,id===dev?1200:350,id);if(c)break out}}
+  if(!c)throw Error('Connected, but the synth did not answer. Check that it is in Performance mode and that Receive Exclusive is on.');
+  const n={common:c};for(const k in BLOCKS)if(k!=='common'){const d=await request(...BLOCKS[k])||await request(...BLOCKS[k]);if(!d)throw Error(`The synth did not send all settings (missing: ${k}).`);n[k]=d}
+  if(S)hist.push(clone(S));S=n;lastTag='';
+  for(let p=0;p<16;p++)names[p]=(await readName(p,isR(part(p)[4])))?.name||lookup(p)||'';
+  $('empty').hidden=true;$('app').hidden=false;$('beatbar').hidden=false;renderAll();select(cur);status('Connected. Changes go to the synth as you make them.','ok');
+}
+const connect=o=>run(async()=>{if(link){const l=link;link=null;await l.close()}sysex=null;waiter=null;outChain=reqChain=Promise.resolve();status('Connecting…');link=await o();await readAll()});
+$('usb').onclick=()=>connect(()=>openUsb());$('midi').onclick=()=>connect(openMidi);$('read').onclick=()=>run(readAll);
+$('undo').onclick=()=>run(undo);addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='z'&&!/^(text|search)$/.test(e.target.type)){e.preventDefault();run(undo)}});
+$('pname').onchange=()=>{const t=$('pname').value.replace(/[^\x20-\x7e]/g,'?').padEnd(12).slice(0,12);snap('');put('common',0,[...t].map(c=>c.charCodeAt(0)));renderAll()};
+$('panic').onclick=()=>{stopBeat();for(let c=0;c<16;c++){send([0xb0|c,123,0]).catch(()=>{});send([0xb0|c,120,0]).catch(()=>{})}};
+$('save').onclick=async()=>{const n=$('pname').value.trim()||'setup',safe=n.replace(/[^\w. -]+/g,'_'),blob=new Blob([JSON.stringify({format:'soniccell-setup',version:1,name:n,sounds:names,...(beat?{beat:beat.title,tempo}:{}),blocks:Object.fromEntries(Object.entries(S).map(([k,v])=>[k,hex(v)]))},null,1)],{type:'application/json'});
+  if(dir&&files.length)try{const used=new Set();for await(const h of dir.values())used.add(h.name.toLowerCase());let f=safe+'.json';for(let i=2;used.has(f.toLowerCase());i++)f=`${safe} ${i}.json`;
+    const h=await dir.getFileHandle(f,{create:true}),w=await h.createWritable();await w.write(blob);await w.close();await refresh();status(`Saved as ${f} in ${dir.name}.`,'ok');return}catch(e){log('folder save failed: '+e.message)}
+  const a=el('a',{href:URL.createObjectURL(blob),download:safe+'.json'});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('open').onclick=()=>$('file').click();
+$('file').onchange=()=>{const f=$('file').files[0];$('file').value='';if(f)run(async()=>loadText(await f.text(),f.name.replace(/\.json$/i,'')))};
+/* ================= beat player =================
+   A beat is a JSON file: {"format":"soniccell-beat","kit","number","tempo","stepsPerBeat","beatsPerBar","swing",
+   "variations":{"A":{"kick":"X...|...."}},"fill":{...}}. Step marks: . rest, o soft, x normal, X accent. Spaces and | are ignored. */
+const DRUMS={kick:36,stick:37,snare:38,clap:39,lowtom:41,hat:42,floortom:43,pedal:44,midtom:45,open:46,hitom:50,crash:49,ride:51,bell:53,tambourine:54,splash:55,cowbell:56,bongohi:60,bongolow:61,congamute:62,congahi:63,congalow:64,cabasa:69,maracas:70,claves:75};
+const VEL={o:48,x:84,X:112};
+function readBeat(j,title){
+  const num=(k,v,a,b)=>typeof v==='number'&&v>=a&&v<=b?v:(()=>{throw Error(`${k} must be from ${a} to ${b}`)})();
+  const spb=num('stepsPerBeat',j.stepsPerBeat??4,1,8)|0,bpb=num('beatsPerBar',j.beatsPerBar??4,1,12)|0,bar=spb*bpb;
+  const bank=bankOf(j.bank??'Preset drums');if(!bank||!isR(bank[0]))throw Error(`unknown drum bank "${j.bank}"`);
+  const grid=(g,w)=>{let len=0;const rows=Object.entries(g||{}).map(([k,v])=>{const n=DRUMS[k]??(/^\d+$/.test(k)&&k<128?+k:null);if(n===null)throw Error(`unknown drum "${k}" in ${w}`);const t=String(v).replace(/[\s|]/g,'');if(/[^.oxX]/.test(t))throw Error(`"${k}" in ${w} may only use . o x X`);if(!t.length||t.length%bar)throw Error(`"${k}" in ${w} has ${t.length} steps; a bar is ${bar}`);len=Math.max(len,t.length);return[n,t]});
+    if(!rows.length)throw Error(w+' is empty');return Array.from({length:len},(_,i)=>rows.filter(([,t])=>t[i%t.length]!=='.').map(([n,t])=>[n,VEL[t[i%t.length]]]))};
+  const vars=Object.entries(j.variations||{}).map(([k,g])=>({k,steps:grid(g,'variation '+k)}));if(!vars.length)throw Error('no variations');
+  return{title,kit:String(j.kit||''),pc:[...bank,num('number',j.number,1,128)-1],tempo:num('tempo',j.tempo??100,40,220),level:num('level',j.level??90,0,127),reverb:num('reverb',j.reverb??15,0,127),swing:num('swing',j.swing??50,50,75),spb,bpb,bar,vars,fill:j.fill?grid(j.fill,'fill'):null}}
+let beats=[],beat=null,tempo=100,playing=false,drumP=-1,vi=0,vNext=0,fillAsked=false;
+const now=()=>performance.timeOrigin+performance.now();
+/* a worker keeps time even when the page is in the background */
+const clock=new Worker(URL.createObjectURL(new Blob(["let t;onmessage=e=>{clearTimeout(t);if(e.data===null)return;const at=e.data[0],id=e.data[1],n=()=>performance.timeOrigin+performance.now();t=setTimeout(()=>{while(n()<at);postMessage(id)},Math.max(0,at-n()-5))}"],{type:'text/javascript'})));
+let run_id=0,pos=0,barStart=0,cur_=null,crash=false,ringing=[];
+clock.onmessage=e=>{if(playing&&e.data===run_id)step()};
+function setBeats(l){l.sort((a,b)=>a.title.localeCompare(b.title));const t=beat?.title;beats=l;$('beat').replaceChildren(new Option(l.length?`Choose a beat (${l.length})…`:'No beats loaded',''),...l.map((b,i)=>new Option(b.title+(b.error?' (has an error)':''),i)));
+  const i=l.findIndex(b=>b.title===t&&!b.error);if(i>=0){beat=l[i];vi=Math.min(vi,beat.vars.length-1);vNext=vi;$('beat').value=i;showBeat()}else if(beat){stopBeat();beat=null;showBeat()}}
+function setTempo(v){v=Math.round(+v);if(!(v>=40&&v<=220)){$('tempo').value=tempo;return}tempo=v;$('tempo').value=v}
+function showBeat(){$('var').replaceChildren(...(beat?beat.vars.map((v,i)=>{const b=el('button',{textContent:v.k,onclick:()=>wantVar(i),className:playing&&i===vNext&&i!==vi?'next':''});b.setAttribute('aria-pressed',i===vi);b.setAttribute('aria-label','Variation '+v.k);return b}):[]));
+  $('lamps').replaceChildren(...Array.from({length:beat?beat.bpb:0},()=>el('i')));$('bfill').hidden=!beat?.fill;$('bplay').textContent=playing?'Stop beat':'Play beat';$('bplay').setAttribute('aria-pressed',playing);$('bfill').classList.toggle('next',fillAsked)}
+function pickBeat(i){const b=beats[i];if(!b){stopBeat();beat=null;showBeat();return}if(b.error){status(`${b.title}: ${b.error}.`,'bad');$('beat').value=beat?beats.indexOf(beat):'';return}
+  const was=playing;stopBeat();beat=b;vi=vNext=0;$('beat').value=i;setTempo(b.tempo);$('bvol').value=b.level;showBeat();if(was)startBeat()}
+/* use an existing drum part on its own channel, otherwise borrow the last free part */
+function drumPart(){const used=[...Array(16).keys()].filter(p=>part(p)[P.on]),alone=p=>!used.some(q=>q!==p&&part(q)[P.ch]===part(p)[P.ch]);
+  let p=used.find(p=>isR(part(p)[4])&&alone(p));if(p!==undefined)return p;
+  for(p=15;p>=0&&part(p)[P.on];p--);if(p<0)return -1;
+  const ch=[9,15,14,13,12,11,10,8,7,6,5,4,3,2,1].find(c=>!used.some(q=>part(q)[P.ch]===c));if(ch===undefined)return -1;
+  const d=[...BLANK];d[P.ch]=ch;put('part'+p,0,d);return p}
+async function startBeat(){
+  if(!beat){status(beats.length?'Choose a beat first.':'Open the presets folder first. The beats are in it.','bad');return}
+  snap('');const p=drumPart();if(p<0){hist.pop();status('There is no free part for drums. Switch one part off first.','bad');return}
+  drumP=p;put('part'+p,P.on,[1]);put('part'+p,P.mute,[0]);put('part'+p,P.level,[+$('bvol').value]);
+  const nw=isNew(part(p),[0,0,0,0,...beat.pc]);if(nw){put('part'+p,P.bank,beat.pc);put('part'+p,P.rev,[beat.reverb]);names[p]=beat.kit||''}
+  clearTimeout(flushT);flush();render(p);
+  playing=true;const id=++run_id;vi=vNext;pos=0;cur_=beat.vars[vi].steps;crash=false;fillAsked=false;showBeat();
+  if(nw){refreshName(p,300);await sleep(350);if(!playing||id!==run_id)return}
+  barStart=now()+60;clock.postMessage([barStart,id])}
+let nextAt=0;
+function step(){
+  const b=beat,i=pos%cur_.length,hits=cur_[i],ch=part(drumP)[P.ch],t=now();if(pos===0&&!nextAt)nextAt=barStart;
+  const msgs=ringing.map(n=>[0x80|ch,n,64]);ringing=[];
+  if(crash&&i===0){msgs.push([0x90|ch,DRUMS.crash,100]);ringing.push(DRUMS.crash);crash=false}
+  for(const[n,v]of hits){msgs.push([0x90|ch,n,Math.max(1,Math.min(127,Math.round(v+Math.random()*6-3)))]);ringing.push(n)}
+  batch(msgs).catch(()=>{});
+  if(i%b.spb===0){const k=Math.floor(i/b.spb)%b.bpb;[...$('lamps').children].forEach((x,j)=>x.classList.toggle('on',j===k))}
+  pos++;
+  if(pos%b.bar===0){const wasFill=cur_===b.fill;
+    if(fillAsked&&b.fill){fillAsked=false;cur_=b.fill;pos=0;showBeat()}
+    else if(wasFill||vNext!==vi){crash=wasFill;vi=vNext;cur_=b.vars[vi].steps;pos=0;showBeat()}}
+  /* swing delays every second step; the pair keeps its total length */
+  const len=60000/tempo/b.spb,odd=i%2===1,d=b.spb%2?len:len*(odd?2-b.swing/50:b.swing/50);
+  nextAt+=d;if(nextAt<t-150)nextAt=t+d;clock.postMessage([nextAt,run_id])}
+function stopBeat(){if(!playing)return;playing=false;run_id++;clock.postMessage(null);nextAt=0;fillAsked=false;vi=vNext;
+  if(link&&S&&ringing.length){const ch=part(drumP)[P.ch];batch(ringing.map(n=>[0x80|ch,n,64])).catch(()=>{})}ringing=[];showBeat()}
+const toggleBeat=()=>playing?stopBeat():startBeat();
+function wantVar(i){vNext=i;if(!playing)vi=i;showBeat()}
+const nextVar=()=>{if(beat)wantVar((vNext+1)%beat.vars.length)},askFill=()=>{if(playing&&beat.fill){fillAsked=true;showBeat()}};
+$('beat').onchange=()=>{const v=$('beat').value;pickBeat(v===''?-1:+v);$('beat').blur()};
+$('bplay').onclick=toggleBeat;$('bfill').onclick=askFill;$('tempo').onchange=()=>setTempo($('tempo').value);
+$('bvol').oninput=()=>{if(playing)change(drumP,P.level,+$('bvol').value)};
+let taps=[];$('tap').onclick=()=>{const t=now();taps=taps.filter(x=>t-x<6000);if(taps.length&&t-taps.at(-1)>2000)taps=[];taps.push(t);if(taps.length>1)setTempo((taps.length-1)*60000/(t-taps[0]))};
+
+/* ================= presets from files =================
+   A preset is a readable JSON file: {"format":"soniccell-preset","title","name","parts":[{...}]}.
+   Files made with Save setup work in the same folder. */
+const BLANK='00 00 00 00 57 40 00 64 40 40 40 02 02 19 02 08 00 40 40 40 40 40 40 00 7f 00 00 00 7f 00 00 01 00 40 40 40 40 40 40 40 40 40 40 40 40 40 40 40 40'.split(' ').map(x=>parseInt(x,16));
+const FIELDS={level:[P.level,0,127,0],pan:[P.pan,-64,63,64],chorus:[P.cho,0,127,0],reverb:[P.rev,0,127,0],transpose:[P.coarse,-48,48,64],octave:[P.oct,-3,3,64],fine:[P.fine,-50,50,64],bend:[P.bend,0,24,0],cutoff:[P.cut,-64,63,64],resonance:[P.res,-64,63,64],attack:[P.att,-64,63,64],decay:[P.dec,-64,63,64],release:[P.rel,-64,63,64]};
+function bankOf(t){const x=String(t??'').trim().toLowerCase();let m;
+  if(m=/^preset ([a-g])$/.exec(x))return[87,64+m[1].charCodeAt(0)-97];if(m=/^user ([12])$/.exec(x))return[87,m[1]-1];
+  if(m=/^srx (drums )?(\d+)$/.exec(x))if(m[2]<128)return[m[1]?92:93,+m[2]];
+  return{'preset drums':[86,64],'user drums':[86,0],'gm':[121,0],'gm drums':[120,0]}[x]}
+function fromPreset(j){
+  if(!Array.isArray(j.parts)||!j.parts.length||j.parts.length>16)throw Error('The preset needs between 1 and 16 parts.');
+  const n=clone(S),nm=Array(16).fill(''),title=String(j.name||j.title||'Preset').replace(/[^\x20-\x7e]/g,'?');
+  n.common.splice(0,13,...[...title.padEnd(12)].slice(0,12).map(c=>c.charCodeAt(0)),0);
+  for(let p=0;p<16;p++){const d=[...BLANK],q=j.parts[p];d[P.ch]=p;
+    if(q){const bad=w=>{throw Error(`Preset part ${p+1}: ${w}`)},int=(k,v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b?v:bad(`${k} must be a whole number from ${a} to ${b}.`);
+      const bk=bankOf(q.bank)||bad(`unknown bank "${q.bank}".`);d.splice(4,3,...bk,int('number',q.number,1,128)-1);d[P.ch]=int('channel',q.channel??1,1,16)-1;d[P.on]=1;d[P.mute]=q.muted?1:0;
+      for(const k in FIELDS)if(q[k]!==undefined){const[o,a,b,c]=FIELDS[k];d[o]=int(k,q[k],a,b)+c}
+      for(const[k,o]of[['low',P.lo],['high',P.hi]])if(q[k]!==undefined){const v=parseNote(String(q[k]));d[o]=v===null?bad(`${k} must be a note such as C3.`):v}
+      if(d[P.lo]>d[P.hi])bad('low is above high.');nm[p]=String(q.sound||'')}
+    n['part'+p]=d}
+  return{n,nm,keysToSend:['common',...[...Array(16).keys()].map(p=>'part'+p)],check:true,beat:j.beat}}
+function fromSetup(j){const n={};for(const k in BLOCKS){n[k]=String(j.blocks?.[k]||'').split(' ').map(x=>parseInt(x,16));if(n[k].length!==BLOCKS[k][1]||n[k].some(v=>!(v>=0&&v<128)))throw Error('The setup file is damaged ('+k+').')}
+  return{n,nm:Array.from({length:16},(_,p)=>String(j.sounds?.[p]||'')),keysToSend:Object.keys(BLOCKS),beat:j.beat,tempo:j.tempo}}
+async function loadText(text,label){
+  let j;try{j=JSON.parse(text)}catch(e){throw Error(`${label} is not valid JSON: ${e.message}`)}
+  const x=j?.format==='soniccell-preset'?fromPreset(j):j?.format==='soniccell-setup'?fromSetup(j):null;if(!x)throw Error(`${label} is not a SonicCell preset or setup.`);
+  if(flushT){clearTimeout(flushT);flush()}hist.push(clone(S));lastTag='';S=x.n;names=[...x.nm];cur=0;renderAll();select(0);status('Loading '+label+'…');await sendBlocks(x.keysToSend);await sleep(350);
+  const bad=[];for(let p=0;p<16;p++){const r=await readName(p,isR(part(p)[4]));if(r){if(x.check&&x.nm[p]&&r.name!==x.nm[p])bad.push(`part ${p+1} is ${r.name}, expected ${x.nm[p]}`);names[p]=r.name}}
+  if(x.beat){const i=beats.findIndex(b=>b.title===x.beat&&!b.error);if(i>=0){pickBeat(i);if(x.tempo)setTempo(x.tempo)}}
+  renderAll();status(bad.length?`${label} loaded, but ${bad.join('; ')}.`:`${label} is loaded. Press number keys 1–9 to mute or unmute parts.`,bad.length?'bad':'ok')}
+
+let dir=null,files=[];
+const db=(mode,f)=>new Promise((res,rej)=>{const o=indexedDB.open('soniccell',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');o.onerror=()=>rej(o.error);o.onsuccess=()=>{try{const q=f(o.result.transaction('kv',mode).objectStore('kv'));q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}}});
+function menu(){const v=files.length;$('starter').replaceChildren(new Option(v?`Load a preset (${v})…`:'No presets loaded',''),...files.map((f,i)=>new Option(f.title,i)))}
+async function listFiles(src){const out=[],bt=[];for(const f of src){try{const j=JSON.parse(await(await f.get()).text());if(j.format==='soniccell-beat'){try{bt.push(readBeat(j,f.name.replace(/\.json$/i,'')))}catch(e){bt.push({title:f.name.replace(/\.json$/i,''),error:e.message})}}else if(/^soniccell-(preset|setup)$/.test(j.format))out.push({...f,title:f.name.replace(/\.json$/i,'')})}catch{out.push({...f,title:f.name.replace(/\.json$/i,'')+' (has an error)'})}}
+  files=out.sort((a,b)=>a.title.localeCompare(b.title));menu();setBeats(bt)}
+async function refresh(){if(!dir)return;const l=[],walk=async(d,deep)=>{for await(const h of d.values()){if(h.kind==='file'&&/\.json$/i.test(h.name))l.push({name:h.name,get:()=>h.getFile()});else if(h.kind==='directory'&&deep)await walk(h,deep-1)}};await walk(dir,2);await listFiles(l)}
+const said=()=>status(files.length?`${files.length} presets and ${beats.length} beats found in ${dir?dir.name:'the folder'}.`:'No SonicCell presets in that folder.',files.length?'ok':'bad');
+$('folder').onclick=async()=>{try{
+  if(!window.showDirectoryPicker){$('dir').click();return}
+  if(dir&&!files.length&&await dir.requestPermission({mode:'readwrite'})==='granted'){await refresh();if(files.length){$('folder').textContent='Presets folder…';said();return}}
+  dir=await showDirectoryPicker({id:'soniccell',mode:'readwrite'});$('folder').textContent='Presets folder…';db('readwrite',o=>o.put(dir,'dir')).catch(()=>{});await refresh();said()
+}catch(e){if(e.name!=='AbortError')status('Could not open the folder: '+e.message,'bad')}};
+$('dir').onchange=async()=>{dir=null;await listFiles([...$('dir').files].filter(f=>/\.json$/i.test(f.name)).map(f=>({name:f.name,get:async()=>f})));$('dir').value='';said()};
+$('starter').onchange=()=>{const f=files[$('starter').value];$('starter').value='';$('starter').blur();if(f)run(async()=>{let t;try{t=await(await f.get()).text()}catch{throw Error(`${f.name} could not be read. Choose the presets folder again.`)}await loadText(t,f.name.replace(/\.json$/i,''))})};
+addEventListener('focus',()=>{if(dir&&files.length&&!busy)refresh().catch(()=>{})});
+menu();setBeats([]);showBeat();
+db('readonly',o=>o.get('dir')).then(async h=>{if(!h||dir)return;dir=h;if(await h.queryPermission({mode:'readwrite'})==='granted')await refresh();else $('folder').textContent='Reopen presets folder'}).catch(()=>{});
+const chosen=()=>[...$('picks').querySelectorAll(':checked')].map(x=>+x.value);
+function combine(pts){const ps=chosen(),c=+$('cch').value;if(ps.length<2)return'Choose at least two parts.';if(pts&&pts.length!==ps.length-1)return`${ps.length} parts need ${ps.length-1} split point${ps.length>2?'s':''}.`;
+  snap('');ps.forEach((p,i)=>{put('part'+p,P.ch,[c,1]);put('part'+p,P.lo,[pts&&i?pts[i-1]:0,pts&&i<pts.length?pts[i]-1:127])});cur=ps[0];renderAll();select(cur);
+  const other=[...Array(16).keys()].filter(p=>!ps.includes(p)&&part(p)[P.ch]===c&&part(p)[P.on]).map(p=>p+1);
+  return`Parts ${ps.map(p=>p+1).join(', ')} are ${pts?'split':'layered'} on channel ${c+1}.`+(other.length?` Part ${other.join(', ')} also plays on this channel.`:'')}
+$('layer').onclick=()=>$('cmsg').textContent=combine(null);
+$('split').onclick=()=>{const v=$('points').value.split(/[,;]+/).map(parseNote);$('cmsg').textContent=v.some((x,i)=>x===null||x<1||i&&x<=v[i-1])?'Write split points as notes from low to high, for example C3, C5.':combine(v)};
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||!link||busy||!S||/^(text|search|number)$/.test(e.target.type)||e.target.tagName==='SELECT')return;const kk=e.key.toLowerCase();if(kk==='b'){toggleBeat();return}if(kk==='v'){nextVar();return}if(kk==='f'){askFill();return}if(!/^[1-9]$/.test(e.key))return;const p=e.key-1;change(p,P.mute,part(p)[P.mute]?0:1)});
+for(const b of document.querySelectorAll('[role=tab]'))b.onclick=()=>tab(b.dataset.t);
+$('q').oninput=$('fb').onchange=$('fc').onchange=list;$('scan').onclick=()=>{if(!busy)scan()};$('cancel').onclick=()=>stopScan=true;
+$('copy').onclick=async()=>{const t=lines.join('\n');try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('log').textContent=t;getSelection().selectAllChildren($('log'));$('copy').textContent='Press Cmd+C'}setTimeout(()=>$('copy').textContent='Copy report',1500)};
+build();filters();list();buttons();log(navigator.userAgent);
+navigator.usb?.addEventListener?.('disconnect',()=>{if(link&&!link.outs)lost('unplugged')});
+navigator.usb?.getDevices?.().then(l=>{const d=l.find(x=>x.vendorId===0x582&&x.productId===0xc2);if(d&&!link)connect(()=>openUsb(d))}).catch(()=>{});
+</script>
+</body></html>

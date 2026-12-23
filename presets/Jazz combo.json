@@ -1,0 +1,14 @@
+{
+ "format": "soniccell-preset",
+ "version": 1,
+ "title": "Jazz combo, bass in left hand",
+ "name": "Jazz Combo",
+ "beat": "Jazz swing",
+ "parts": [
+  {"sound": "Ulti Ac Bass", "bank": "Preset B", "number": 69, "channel": 1, "level": 104, "reverb": 12, "high": "B2", "muted": false},
+  {"sound": "Studio Grand", "bank": "Preset A", "number": 12, "channel": 1, "level": 106, "reverb": 28, "low": "C3", "muted": false},
+  {"sound": "SC Vibe", "bank": "Preset A", "number": 113, "channel": 1, "level": 78, "reverb": 35, "low": "C3", "muted": true},
+  {"sound": "Jazz Guitar", "bank": "Preset B", "number": 47, "channel": 1, "level": 84, "reverb": 25, "low": "C3", "muted": true},
+  {"sound": "Tenor Sax", "bank": "Preset D", "number": 36, "channel": 1, "level": 92, "reverb": 35, "low": "C5", "muted": true}
+ ]
+}

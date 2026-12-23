@@ -1,0 +1,33 @@
+{
+ "format": "soniccell-beat",
+ "version": 1,
+ "bank": "Preset drums",
+ "kit": "StandardKit2",
+ "number": 6,
+ "tempo": 92,
+ "level": 90,
+ "reverb": 18,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 50,
+ "variations": {
+  "A": {
+   "kick":       "X...|..x.|x...|....",
+   "snare":      "....|X...|....|X...",
+   "hat":        "x.o.|x.o.|x.o.|x.o."
+  },
+  "B": {
+   "kick":       "X...|..x.|x.x.|....",
+   "snare":      "....|X..o|....|X...",
+   "hat":        "x.o.|x.o.|x.o.|x...",
+   "open":       "....|....|....|..x."
+  }
+ },
+ "fill": {
+   "kick":       "X...|....|x...|....",
+   "snare":      "....|X...|xx..|....",
+   "hitom":      "....|....|..xx|....",
+   "floortom":   "....|....|....|x.x.",
+   "hat":        "x.o.|x.o.|....|...."
+  }
+}

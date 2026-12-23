@@ -1,0 +1,14 @@
+{
+ "format": "soniccell-preset",
+ "version": 1,
+ "title": "Ambient",
+ "name": "Ambient",
+ "beat": "Soft percussion",
+ "parts": [
+  {"sound": "AmbientPiano", "bank": "Preset A", "number": 33, "channel": 1, "level": 88, "reverb": 80, "muted": false},
+  {"sound": "Soft OB Pad", "bank": "Preset G", "number": 2, "channel": 1, "level": 72, "chorus": 30, "reverb": 80, "muted": false},
+  {"sound": "Polar Night", "bank": "Preset F", "number": 118, "channel": 1, "level": 70, "reverb": 80, "muted": true},
+  {"sound": "D-50 Fantsia", "bank": "Preset A", "number": 93, "channel": 1, "level": 66, "reverb": 80, "low": "C3", "muted": true},
+  {"sound": "Angels Choir", "bank": "Preset G", "number": 62, "channel": 1, "level": 62, "reverb": 85, "muted": true}
+ ]
+}

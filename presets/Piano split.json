@@ -1,0 +1,13 @@
+{
+ "format": "soniccell-preset",
+ "version": 1,
+ "title": "Piano and strings, bass in left hand",
+ "name": "Piano Split",
+ "beat": "Soft rock",
+ "parts": [
+  {"sound": "Cmp'd Fng Bs", "bank": "Preset B", "number": 71, "channel": 1, "level": 100, "reverb": 5, "high": "B2", "muted": false},
+  {"sound": "Warm Piano", "bank": "Preset A", "number": 7, "channel": 1, "level": 110, "reverb": 40, "low": "C3", "muted": false},
+  {"sound": "SC Slow Str", "bank": "Preset C", "number": 63, "channel": 1, "level": 58, "reverb": 60, "low": "C3", "muted": false},
+  {"sound": "SC Flute", "bank": "Preset C", "number": 104, "channel": 1, "level": 84, "reverb": 50, "low": "C5", "muted": true}
+ ]
+}

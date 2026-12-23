@@ -1,0 +1,32 @@
+{
+ "format": "soniccell-beat",
+ "version": 1,
+ "bank": "Preset drums",
+ "kit": "Rock Kit 1",
+ "number": 8,
+ "tempo": 116,
+ "level": 92,
+ "reverb": 20,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 50,
+ "variations": {
+  "A": {
+   "kick":       "X...|....|X.x.|....",
+   "snare":      "....|X...|....|X...",
+   "hat":        "X.x.|X.x.|X.x.|X.x."
+  },
+  "B": {
+   "kick":       "X..x|....|X.x.|..x.",
+   "snare":      "....|X...|....|X...",
+   "ride":       "X.x.|X.x.|X.x.|X.x."
+  }
+ },
+ "fill": {
+   "kick":       "X...|x...|x...|x...",
+   "snare":      "x.xx|X...|....|....",
+   "hitom":      "....|..xx|....|....",
+   "midtom":     "....|....|xxx.|....",
+   "floortom":   "....|....|...x|x.X."
+  }
+}
