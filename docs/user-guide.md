@@ -14,7 +14,7 @@ Your keyboard plays the parts whose channel matches the channel it sends on. The
 
 - **On / M / S:** receive MIDI, mute, solo.
 - **Sliders:** changes are heard at once. Double-click a slider to reset it.
-- **Sounds tab:** pick a sound for the selected part. Click **Read sound names from synth** once to see names instead of numbers. It takes a few minutes and borrows part 16 while it runs.
+- **Sounds tab:** pick a sound for the selected part. Click **Read sound names from synth** once to see names instead of numbers. It takes a few minutes and borrows part 16 while it runs. The names stay in this browser. **Save names** also puts them in a file, in the presets folder if it is open. Another browser or computer picks that file up from the folder when it has no names yet, or use **Load names…**.
 - **Part settings tab:** transpose, octave, filter, envelope, mono/poly, bend range.
 - **Undo:** steps back through your changes.
 

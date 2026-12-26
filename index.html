@@ -92,7 +92,7 @@ details{margin:0 16px 24px}pre{max-height:260px;overflow:auto;font:11px/1.4 ui-m
 <div class="row"><input id="q" type="search" placeholder="Search sounds" aria-label="Search sounds"></div>
 <div class="row"><select id="fb" aria-label="Bank"></select><select id="fc" aria-label="Category"></select></div>
 <label><input type="checkbox" id="aud" checked> Play a note when I pick a sound</label>
-<div id="scanbox"><p class="mut" id="scantext"></p><div class="row" style="margin-top:6px"><button id="scan">Read sound names from synth</button><label><input type="checkbox" id="srx" checked> SRX boards</label></div></div>
+<div id="scanbox"><p class="mut" id="scantext"></p><div class="row" style="margin-top:6px"><button id="scan">Read sound names from synth</button><label><input type="checkbox" id="srx" checked> SRX boards</label></div><div class="row" style="margin-top:6px"><button id="savenames">Save names</button><button id="loadnames">Load names…</button><input id="namesfile" type="file" accept=".json,application/json" hidden></div></div>
 <div id="prog" hidden><p id="progtext"></p><progress id="bar" max="1" value="0"></progress><button id="cancel">Stop reading</button></div>
 <div id="list"></div>
 </div>
@@ -208,11 +208,19 @@ function choose(s){const p=cur;snap('');put('part'+p,P.bank,[s.m,s.l,s.n]);names
   if($('aud').checked)setTimeout(()=>{const ch=part(p)[P.ch],n=isR(s.m)?38:Math.min(Math.max(60,part(p)[P.lo]),part(p)[P.hi]);noteOn(ch,n);setTimeout(()=>noteOff(ch,n),600)},220)}
 
 let stopScan=false,busy=false;
+/* Names are kept in the browser and can be saved as a file: {"format":"soniccell-sounds","sounds":[{"bank","number","name","category"}]}. */
+function setCatalog(c){catalog=c;let kept=true;try{localStorage.setItem('soniccell-sounds',JSON.stringify(c))}catch{kept=false}filters();list();return kept}
+function namesText(){return `{\n "format": "soniccell-sounds",\n "version": 1,\n "sounds": [\n${catalog.map(x=>'  '+JSON.stringify({bank:bankName(x.m,x.l),number:x.n+1,name:x.name,category:x.cat})).join(',\n')}\n ]\n}\n`}
+function readNames(j){
+  if(j?.format!=='soniccell-sounds')throw Error('This is not a SonicCell sound names file.');
+  if(!Array.isArray(j.sounds)||!j.sounds.length)throw Error('The file has no sound names.');
+  return j.sounds.map((x,i)=>{const b=bankOf(x?.bank);if(!b||!Number.isInteger(x.number)||x.number<1||x.number>128||typeof x.name!=='string'||!x.name)throw Error(`Sound ${i+1} in the names file is not valid.`);
+    return{m:b[0],l:b[1],n:x.number-1,name:x.name,cat:typeof x.category==='string'&&x.category?x.category:'No category'}})}
 async function scan(){
   stopBeat();
   if(flushT){clearTimeout(flushT);flush()}
   busy=true;stopScan=false;buttons();$('scanbox').hidden=true;$('prog').hidden=false;
-  const p=15,orig=part(p).slice(4,7),found=[];quiet=true;let done=0,ok=false;
+  const p=15,orig=part(p).slice(4,7),found=[];quiet=true;let done=0,ok=false,kept=true;
   const load=t=>write(plus(BLOCKS['part'+p][0],4),t),key=r=>r.name+'|'+r.cat;
   const rd=async r=>{const x=await readName(p,r)||await readName(p,r);if(!x)throw Error('The synth stopped answering while names were being read.');return x};
   const poll=async(t,prev)=>{await load(t);for(const w of[25,40,80,160]){await sleep(w);const x=await rd(isR(t[0]));if(key(x)!==prev)return x}return null};
@@ -238,8 +246,8 @@ async function scan(){
   }catch(e){status(e.message,'bad')}
   quiet=false;
   if(link)try{await load(orig);await sleep(200)}catch{}
-  if(found.length&&(ok&&!stopScan||found.length>catalog.length)){catalog=found;try{localStorage.setItem('soniccell-sounds',JSON.stringify(catalog))}catch{}}
-  if(ok&&link)status(`${found.length} sound names read${stopScan?' before stopping':''}. Part 16 is back to its own sound.`,'ok');
+  if(found.length&&(ok&&!stopScan||found.length>catalog.length))kept=setCatalog(found);
+  if(ok&&link)status(`${found.length} sound names read${stopScan?' before stopping':''}. Part 16 is back to its own sound.${kept?'':' The browser could not store them, so click Save names.'}`,'ok');
   busy=false;$('prog').hidden=true;$('scanbox').hidden=false;buttons();filters();list();
 }
 
@@ -290,7 +298,7 @@ function select(p){const o=cur;cur=p;render(o);render(p);keys();markList();$('fo
 function tab(t){for(const b of document.querySelectorAll('[role=tab]'))b.setAttribute('aria-selected',b.dataset.t===t);for(const n of['sounds','part','combine'])$('t-'+n).hidden=n!==t;if(t==='sounds')markList()}
 function filters(){const s=sounds(),b=[...new Set(s.map(x=>bankName(x.m,x.l)))],c=[...new Set(s.map(x=>x.cat))].sort();
   $('fb').replaceChildren(new Option('All banks',''),...b.map(x=>new Option(x,x)));$('fc').replaceChildren(new Option('All categories',''),...c.map(x=>new Option(x,x)));
-  $('scantext').textContent=catalog.length?`${catalog.length} names stored in this browser.`:'Only numbers are shown until the names are read. This takes a few minutes and borrows part 16 while it runs.';$('scan').textContent=catalog.length?'Read names again':'Read sound names from synth'}
+  $('scantext').textContent=catalog.length?`${catalog.length} names stored in this browser.`:'Only numbers are shown until the names are read. This takes a few minutes and borrows part 16 while it runs.';$('scan').textContent=catalog.length?'Read names again':'Read sound names from synth';$('savenames').disabled=!catalog.length}
 let shown=[];
 function list(){const q=$('q').value.trim().toLowerCase(),b=$('fb').value,c=$('fc').value;shown=sounds().filter(x=>(!b||bankName(x.m,x.l)===b)&&(!c||x.cat===c)&&(!q||x.name.toLowerCase().includes(q)));
   $('list').replaceChildren(...shown.map(x=>el('button',{onclick:()=>choose(x)},el('b',{textContent:x.name}),el('span',{textContent:catalog.length?code(x.m,x.l,x.n):''}))));if(!shown.length)$('list').textContent='No sounds match.';markList()}
@@ -333,9 +341,16 @@ $('undo').onclick=()=>run(undo);addEventListener('keydown',e=>{if((e.metaKey||e.
 $('pname').onchange=()=>{const t=$('pname').value.replace(/[^\x20-\x7e]/g,'?').padEnd(12).slice(0,12);snap('');put('common',0,[...t].map(c=>c.charCodeAt(0)));renderAll()};
 $('panic').onclick=()=>{stopBeat();for(let c=0;c<16;c++){send([0xb0|c,123,0]).catch(()=>{});send([0xb0|c,120,0]).catch(()=>{})}};
 $('save').onclick=async()=>{const n=$('pname').value.trim()||'setup',safe=n.replace(/[^\w. -]+/g,'_'),blob=new Blob([JSON.stringify({format:'soniccell-setup',version:1,name:n,sounds:names,...(beat?{beat:beat.title,tempo}:{}),blocks:Object.fromEntries(Object.entries(S).map(([k,v])=>[k,hex(v)]))},null,1)],{type:'application/json'});
+  await saveFile(blob,safe)};
+/* saves into the presets folder when it is open, otherwise as a download; never overwrites */
+async function saveFile(blob,safe){
   if(dir&&files.length)try{const used=new Set();for await(const h of dir.values())used.add(h.name.toLowerCase());let f=safe+'.json';for(let i=2;used.has(f.toLowerCase());i++)f=`${safe} ${i}.json`;
     const h=await dir.getFileHandle(f,{create:true}),w=await h.createWritable();await w.write(blob);await w.close();await refresh();status(`Saved as ${f} in ${dir.name}.`,'ok');return}catch(e){log('folder save failed: '+e.message)}
-  const a=el('a',{href:URL.createObjectURL(blob),download:safe+'.json'});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+  const a=el('a',{href:URL.createObjectURL(blob),download:safe+'.json'});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);status(`${safe}.json was sent to your downloads.`,'ok')}
+$('savenames').onclick=()=>{if(!busy&&catalog.length)saveFile(new Blob([namesText()],{type:'application/json'}),'SonicCell sounds')};
+$('loadnames').onclick=()=>{if(!busy)$('namesfile').click()};
+$('namesfile').onchange=async()=>{const f=$('namesfile').files[0];$('namesfile').value='';if(!f)return;
+  try{let j;try{j=JSON.parse(await f.text())}catch{throw Error(`${f.name} is not valid JSON.`)}const c=readNames(j);if(busy)return;const kept=setCatalog(c);status(`${c.length} sound names loaded from ${f.name}.${kept?'':' The browser could not store them.'}`,'ok')}catch(e){status(e.message,'bad')}};
 $('open').onclick=()=>$('file').click();
 $('file').onchange=()=>{const f=$('file').files[0];$('file').value='';if(f)run(async()=>loadText(await f.text(),f.name.replace(/\.json$/i,'')))};
 /* ================= beat player =================
@@ -438,8 +453,10 @@ async function loadText(text,label){
 let dir=null,files=[];
 const db=(mode,f)=>new Promise((res,rej)=>{const o=indexedDB.open('soniccell',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');o.onerror=()=>rej(o.error);o.onsuccess=()=>{try{const q=f(o.result.transaction('kv',mode).objectStore('kv'));q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}}});
 function menu(){const v=files.length;$('starter').replaceChildren(new Option(v?`Load a preset (${v})…`:'No presets loaded',''),...files.map((f,i)=>new Option(f.title,i)))}
-async function listFiles(src){const out=[],bt=[];for(const f of src){try{const j=JSON.parse(await(await f.get()).text());if(j.format==='soniccell-beat'){try{bt.push(readBeat(j,f.name.replace(/\.json$/i,'')))}catch(e){bt.push({title:f.name.replace(/\.json$/i,''),error:e.message})}}else if(/^soniccell-(preset|setup)$/.test(j.format))out.push({...f,title:f.name.replace(/\.json$/i,'')})}catch{out.push({...f,title:f.name.replace(/\.json$/i,'')+' (has an error)'})}}
-  files=out.sort((a,b)=>a.title.localeCompare(b.title));menu();setBeats(bt)}
+async function listFiles(src){const out=[],bt=[];let nf=null;for(const f of src){try{const file=await f.get(),j=JSON.parse(await file.text());if(j.format==='soniccell-sounds'&&(!nf||file.lastModified>nf.t))nf={t:file.lastModified,j};if(j.format==='soniccell-beat'){try{bt.push(readBeat(j,f.name.replace(/\.json$/i,'')))}catch(e){bt.push({title:f.name.replace(/\.json$/i,''),error:e.message})}}else if(/^soniccell-(preset|setup)$/.test(j.format))out.push({...f,title:f.name.replace(/\.json$/i,'')})}catch{out.push({...f,title:f.name.replace(/\.json$/i,'')+' (has an error)'})}}
+  files=out.sort((a,b)=>a.title.localeCompare(b.title));menu();setBeats(bt);
+  /* a names file in the folder fills in for names this browser does not have */
+  if(nf&&!catalog.length&&!busy)try{setCatalog(readNames(nf.j))}catch(e){log('names file: '+e.message)}}
 async function refresh(){if(!dir)return;const l=[],walk=async(d,deep)=>{for await(const h of d.values()){if(h.kind==='file'&&/\.json$/i.test(h.name))l.push({name:h.name,get:()=>h.getFile()});else if(h.kind==='directory'&&deep)await walk(h,deep-1)}};await walk(dir,2);await listFiles(l)}
 const said=()=>status(files.length?`${files.length} presets and ${beats.length} beats found in ${dir?dir.name:'the folder'}.`:'No SonicCell presets in that folder.',files.length?'ok':'bad');
 $('folder').onclick=async()=>{try{

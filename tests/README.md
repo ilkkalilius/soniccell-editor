@@ -10,4 +10,4 @@ playwright install chromium
 python tests/test_editor.py
 ```
 
-They check connecting, reading, editing, undo, splits, saving, every preset and beat in `presets/`, and the beat player. They can't show how anything sounds or whether a real unit reacts the same way.
+They check connecting, reading, editing, undo, splits, saving, sound names, every preset and beat in `presets/`, and the beat player. They can't show how anything sounds or whether a real unit reacts the same way.

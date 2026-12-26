@@ -71,6 +71,22 @@ Each line is one drum:
 
 **Drum names:** `kick` `stick` `snare` `clap` `lowtom` `floortom` `midtom` `hitom` `hat` `pedal` `open` `crash` `splash` `ride` `bell` `tambourine` `cowbell` `bongohi` `bongolow` `congamute` `congahi` `congalow` `cabasa` `maracas` `claves`. A MIDI note number also works, for example `"58"`.
 
+## Sound names
+
+Made by **Save names**. If the browser has no names, the newest such file in the presets folder is loaded when the folder is opened.
+
+```json
+{
+ "format": "soniccell-sounds",
+ "version": 1,
+ "sounds": [
+  {"bank": "Preset A", "number": 1, "name": "Rich Grand", "category": "Acoustic piano"}
+ ]
+}
+```
+
+`bank` and `number` are written as in presets. `category` is optional.
+
 ## Setup
 
 Files made by **Save setup** have the format `soniccell-setup`. They hold the performance's memory blocks as hexadecimal text, including effect settings, and are not meant for editing by hand.
