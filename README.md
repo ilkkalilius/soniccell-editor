@@ -2,7 +2,7 @@
 
 A performance editor for the Roland SonicCell that runs in the browser and needs **no driver**.
 
-Roland's editor and Mac drivers for the SonicCell were made for much older systems. This page talks to the synth directly over USB from Chrome, so the module can be edited from a current Mac again.
+Roland's editor and Mac drivers for the SonicCell were made for much older systems. This page talks to the synth directly over USB from Chrome, so the module can be edited from a current Mac again. Configuring SonicCell through it's own menu and small screen was pain. Now the pretty useless SonicCell is valid hardware again!  I published this in case someone else still is using this and does not have Windows XP available. 
 
 ![The editor with a preset loaded](docs/screenshot.png)
 
