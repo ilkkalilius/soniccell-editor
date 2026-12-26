@@ -1,0 +1,17 @@
+{
+ "format": "soniccell-preset",
+ "version": 1,
+ "title": "A Whiter Shade of Pale (layered organ, one keyboard)",
+ "name": "Whiter Shade",
+ "beat": "Whiter Shade ballad",
+ "parts": [
+  {"sound": "SC Perc Org", "bank": "Preset B", "number": 6, "channel": 1, "level": 98, "reverb": 45, "muted": false},
+  {"sound": "Smoky Organ", "bank": "Preset B", "number": 20, "channel": 1, "level": 66, "reverb": 50, "muted": false},
+  {"sound": "FullDraw Org", "bank": "Preset B", "number": 3, "channel": 1, "level": 62, "reverb": 50, "muted": true},
+  {"sound": "Chapel Organ", "bank": "Preset B", "number": 23, "channel": 1, "level": 48, "reverb": 70, "muted": true},
+  {"sound": "Warm Piano", "bank": "Preset A", "number": 7, "channel": 1, "level": 84, "reverb": 35, "low": "C3", "high": "B4", "muted": true},
+  {"sound": "Warm Strings", "bank": "Preset C", "number": 51, "channel": 1, "level": 44, "reverb": 60, "low": "C3", "muted": true},
+  {"sound": "Choir Aahs 1", "bank": "Preset G", "number": 59, "channel": 1, "level": 40, "reverb": 65, "low": "C4", "muted": true},
+  {"sound": "Cmp'd Fng Bs", "bank": "Preset B", "number": 71, "channel": 1, "level": 96, "reverb": 5, "high": "B2", "muted": true}
+ ]
+}
